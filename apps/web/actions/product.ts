@@ -35,7 +35,8 @@ export async function createProduct(unsafeData: z.infer<typeof productSchema>) {
         family: parsed.data.family,
         image: parsed.data.image,
         specGroups: parsed.data.specGroups,
-        isPublished: parsed.data.isPublished,
+        engineType: parsed.data.engineType || null,
+        referenceUrl: parsed.data.referenceUrl || null,
       }),
     });
     return { success: true };
@@ -59,7 +60,8 @@ export async function updateProduct(
       body: JSON.stringify({
         specGroups: parsed.data.specGroups,
         image: parsed.data.image,
-        isPublished: parsed.data.isPublished,
+        engineType: parsed.data.engineType || null,
+        referenceUrl: parsed.data.referenceUrl || null,
       }),
     });
     return { success: true };

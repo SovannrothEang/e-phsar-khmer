@@ -31,6 +31,7 @@ interface SpecTarget {
   brandSlug: string;
   modelName: string;
   specGroups: (typeof CAR_CATALOG)[number]['specGroups'];
+  engineType?: string | null;
 }
 
 /**
@@ -49,6 +50,7 @@ export async function seedProducts(db: DbClient): Promise<void> {
         brandSlug: c.brandSlug,
         modelName: c.modelName,
         specGroups: c.specGroups,
+        engineType: c.engineType,
       }),
     ),
     ...PHONE_CATALOG.map(
@@ -111,7 +113,7 @@ export async function seedProducts(db: DbClient): Promise<void> {
         modelId: model.id,
         family: t.family,
         specGroups: t.specGroups,
-        isPublished: true,
+        engineType: t.engineType ?? null,
       })
       .onConflictDoNothing()
       .returning({ id: productSpecs.id });

@@ -3,13 +3,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import type { ProductSpecDetail } from "@/lib/api/products";
 import { familyLabel, foldSpecRows, fuelTypeOf } from "@/lib/product-spec";
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Text, View } from "react-native";
+import { Image, Linking, Text, View } from "react-native";
 
 /**
  * The trusted product sheet: identity header (image, brand, `Trusted specs`
- * badge, model name, family/fuel chips, staff note) and the folded spec
- * groups. Shared by the `/spec/...` screen and the ad detail's inline block
- * so the two cannot drift.
+ * badge, model name, family/engine-type chips, staff note), the folded spec
+ * groups and the staff reference link. Shared by the `/spec/...` screen and
+ * the ad detail's inline block so the two cannot drift.
  */
 export default function ProductSpecBody({
   product,
@@ -17,7 +17,13 @@ export default function ProductSpecBody({
   product: ProductSpecDetail;
 }) {
   const { t } = useLanguage();
-  const fuelType = fuelTypeOf(product.specGroups);
+  // Admin-selected engine type wins; older pages without one fall back to a
+  // `Fuel Type` row in the spec sheet.
+  const engineType = product.engineType ?? fuelTypeOf(product.specGroups);
+  const referenceUrl =
+    product.referenceUrl && /^https?:\/\//i.test(product.referenceUrl)
+      ? product.referenceUrl
+      : null;
 
   return (
     <>
@@ -65,10 +71,10 @@ export default function ProductSpecBody({
               {familyLabel(product.family)}
             </Text>
           </View>
-          {fuelType ? (
+          {engineType ? (
             <View className="rounded-full border border-neutral-border bg-neutral-background px-3 py-1 dark:border-gray-700 dark:bg-gray-800">
               <Text className="text-xs text-neutral-text-main dark:text-gray-200">
-                {fuelType}
+                {engineType}
               </Text>
             </View>
           ) : null}
@@ -133,6 +139,28 @@ export default function ProductSpecBody({
             ))}
           </View>
         )}
+
+        {referenceUrl ? (
+          <View className="mt-3 rounded-xl border border-neutral-border bg-neutral-background/40 p-4 dark:border-gray-800 dark:bg-gray-950/40">
+            <View className="flex-row items-center gap-2">
+              <View className="h-4 w-1 rounded-full bg-primary" />
+              <Text className="flex-1 text-sm font-bold text-neutral-text-main dark:text-white">
+                {t("reference")}
+              </Text>
+            </View>
+            <View className="mt-2 flex-row gap-3 py-2.5">
+              <Text className="w-[38%] text-xs leading-5 text-neutral-text-sub dark:text-gray-400">
+                {t("referenceSource")}
+              </Text>
+              <Text
+                className="flex-1 text-sm leading-5 text-primary underline dark:text-sky-300"
+                onPress={() => Linking.openURL(referenceUrl)}
+              >
+                {referenceUrl}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </View>
     </>
   );

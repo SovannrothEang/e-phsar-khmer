@@ -25,6 +25,21 @@ export const productSpecGroupSchema = z.object({
     .max(100, "A group can hold at most 100 rows"),
 });
 
+/** Blank clears the link; anything else must be an http(s) URL. */
+const optionalHttpUrl = z
+  .string()
+  .trim()
+  .max(1000, "Reference URL must be at most 1000 characters")
+  .refine((value) => {
+    if (value === "") return true;
+    try {
+      const url = new URL(value);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Enter a valid http(s) URL");
+
 export const productSchema = z.object({
   modelId: z.string().min(1, "Model is required"),
   family: z.enum(["car", "motorcycle", "phone", "tablet", "smartwatch"]),
@@ -36,7 +51,12 @@ export const productSchema = z.object({
     .array(productSpecGroupSchema)
     .min(1, "Add at least one group")
     .max(50, "A product can hold at most 50 groups"),
-  isPublished: z.boolean(),
+  engineType: z
+    .string()
+    .trim()
+    .max(60, "Engine type must be at most 60 characters")
+    .optional(),
+  referenceUrl: optionalHttpUrl.optional(),
 });
 
 /** `modelId` and `family` are immutable after create — the edit dialog never sends them. */

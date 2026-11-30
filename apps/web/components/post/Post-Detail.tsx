@@ -23,6 +23,7 @@ import { applyDiscount, shortLocation } from "@/lib/utils";
 import { trackEvent } from "@/lib/insights/queue";
 import { ProductSpecGroups } from "@/components/product/ProductSpecGroups";
 import { ProductSpecHeader } from "@/components/product/ProductSpecHeader";
+import { ProductSpecReference } from "@/components/product/ProductSpecReference";
 import { isPlainLeftClick } from "@/lib/product/spec-scroll";
 import type { ProductDetail } from "@/types/product";
 
@@ -39,9 +40,9 @@ export interface RealDetailData {
   subcate?: { slug: string; name: string };
   brand?: { slug: string; name: string };
   model?: { slug: string; name: string };
-  /** Trusted spec page linked to this listing, while published. */
+  /** Trusted spec page linked to this listing, while its catalogue rows are active. */
   product?: BackendProductRef | null;
-  /** Published spec sheet for `product`; null when absent or unreadable. */
+  /** Spec sheet for `product`; null when absent or unreadable. */
   productSpec?: ProductDetail | null;
   seller: User;
 }
@@ -171,7 +172,7 @@ export default function PostDetail({
   const brand = real.brand;
   const model = real.model;
   // The trusted spec page the listing links to; the backend nulls it once the
-  // page is unpublished, so the link hides by itself.
+  // page is missing or its catalogue rows are inactive, so the link hides.
   const product = real.product;
   const productSpec = real.productSpec ?? null;
   // Only a real sheet earns the section: an unreadable or empty page keeps the
@@ -440,6 +441,11 @@ export default function PostDetail({
                     {t("Product.specifications")}
                   </h2>
                   <ProductSpecGroups groups={inlineSpecs.specGroups} />
+                  <ProductSpecReference
+                    referenceUrl={inlineSpecs.referenceUrl}
+                    label={t("Product.reference")}
+                    sourceLabel={t("Product.referenceSource")}
+                  />
                 </section>
               </>
             )}

@@ -33,7 +33,7 @@ function makeService(db: DbMock, entitlements = makeEntitlements()) {
     countLikes: jest.fn().mockResolvedValue(0),
   };
   const productsService = {
-    getPublishedRefByModelId: jest.fn().mockResolvedValue(null),
+    getRefByModelId: jest.fn().mockResolvedValue(null),
   };
   const notifications = {
     notifyStaff: jest.fn().mockResolvedValue(undefined),

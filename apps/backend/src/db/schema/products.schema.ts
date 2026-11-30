@@ -1,6 +1,4 @@
 import {
-  boolean,
-  index,
   jsonb,
   pgEnum,
   pgTable,
@@ -66,10 +64,14 @@ export const productSpecs = pgTable(
       .$type<ProductSpecGroup[]>()
       .default([])
       .notNull(),
-    // Draft pages are invisible to the public API and to the post form picker;
-    // creating one defaults to draft so an admin can build it before posters
-    // can attach to it.
-    isPublished: boolean('is_published').default(false).notNull(),
+    // The `enginetypes` attribute option shown as the powertrain tag on the
+    // model page (Petrol / Electric / Hybrid / …). Null on non-vehicle
+    // families and on pages saved before the field existed; the public header
+    // then falls back to a `Fuel Type` spec row when one is present.
+    engineType: varchar('engine_type', { length: 60 }),
+    // Staff-provided source URL, rendered as a clickable link at the bottom of
+    // the phone spec page. Null until an admin adds one.
+    referenceUrl: varchar('reference_url', { length: 1000 }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -78,10 +80,7 @@ export const productSpecs = pgTable(
       .notNull()
       .$onUpdate(() => new Date()),
   },
-  (t) => [
-    uniqueIndex('product_specs_model_id_uq').on(t.modelId),
-    index('product_specs_is_published_idx').on(t.isPublished),
-  ],
+  (t) => [uniqueIndex('product_specs_model_id_uq').on(t.modelId)],
 );
 
 export type ProductSpecRow = typeof productSpecs.$inferSelect;

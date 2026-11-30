@@ -414,6 +414,20 @@
       "when": 1795084891607,
       "tag": "0058_fixed_blue_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795937066409,
+      "tag": "0059_white_ultragirl",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795937081902,
+      "tag": "0060_wise_deathstrike",
+      "breakpoints": true
     }
   ]
 }

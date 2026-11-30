@@ -104,8 +104,8 @@ export interface ListingWithPhotos extends ListingRow {
   likeCount?: number;
   /**
    * The trusted spec page linked to this ad, resolved by `findById` only.
-   * Null when the listing has no `productModelId`, or the spec has since been
-   * unpublished / its brand or model deactivated — the detail page hides the
+   * Null when the listing has no `productModelId`, or the spec page no longer
+   * exists or its brand or model was deactivated — the detail page hides the
    * "View full specs" link on null, while `productModelId` still reports the
    * stored link.
    */
@@ -229,14 +229,11 @@ export class ListingsService {
     // creates anything, even for a client that skips the publish step.
     await this.entitlements.assertCanHoldAnotherAd(userId, dto);
 
-    // Trusted spec link: only a published page is a legal target. The read
-    // happens before the transactional write (see the TOCTOU note in the
+    // Trusted spec link: only a page the public can open is a legal target.
+    // The read happens before the transactional write (see the TOCTOU note in the
     // products service); the column is nullable for pre-existing ads.
     if (dto.productModelId) {
-      await this.products.assertPublishedModel(
-        dto.productModelId,
-        dto.subcategoryId,
-      );
+      await this.products.assertSpecPage(dto.productModelId, dto.subcategoryId);
     }
 
     const values: NewListing = {
@@ -420,16 +417,16 @@ export class ListingsService {
     // Trusted spec link: validate a supplied id against the target
     // subcategory, and re-validate a carried link when the category changes.
     // An unchanged link on a text-only edit is deliberately not re-checked, so
-    // a spec unpublished after posting cannot block a typo fix.
+    // a spec page that later disappears or is deactivated cannot block a typo fix.
     if (dto.productModelId !== undefined) {
       if (dto.productModelId) {
-        await this.products.assertPublishedModel(
+        await this.products.assertSpecPage(
           dto.productModelId,
           nextSubcategoryId,
         );
       }
     } else if (categoryChanged && existing.productModelId) {
-      await this.products.assertPublishedModel(
+      await this.products.assertSpecPage(
         existing.productModelId,
         nextSubcategoryId,
       );
@@ -653,7 +650,7 @@ export class ListingsService {
         .orderBy(listingPhotos.sort),
       this.reactionsService.countLikes(row.listing.id),
       row.listing.productModelId
-        ? this.products.getPublishedRefByModelId(row.listing.productModelId)
+        ? this.products.getRefByModelId(row.listing.productModelId)
         : Promise.resolve(null),
     ]);
 

@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { GridCardPost } from "@/components/ads/GridCardPost";
 import { ProductSpecGroups } from "@/components/product/ProductSpecGroups";
 import { ProductSpecHeader } from "@/components/product/ProductSpecHeader";
+import { ProductSpecReference } from "@/components/product/ProductSpecReference";
 import { getListingsFeed, toCardPost } from "@/lib/api/categories";
 import { getProduct } from "@/lib/api/products";
 
@@ -76,6 +77,11 @@ export default async function ProductPage({
             {t("specifications")}
           </h2>
           <ProductSpecGroups groups={product.specGroups} />
+          <ProductSpecReference
+            referenceUrl={product.referenceUrl}
+            label={t("reference")}
+            sourceLabel={t("referenceSource")}
+          />
         </section>
 
         <section className="rounded-sm border border-border bg-card p-4">

@@ -230,7 +230,7 @@ export interface ListingFormConfig {
   labelKeys: Record<string, string>;
   brands: BackendBrand[];
   /**
-   * Published trusted product pages — only fetched when this subcategory
+   * Trusted product pages — only fetched when this subcategory
    * declares `productSpec` (the phones form). Drives the picker and local
    * resolution of pasted product URLs; capped at 200 for v1.
    */

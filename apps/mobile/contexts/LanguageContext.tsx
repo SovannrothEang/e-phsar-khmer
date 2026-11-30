@@ -79,6 +79,8 @@ const en = {
   less: "Less",
   viewFullSpecs: "View full specs",
   specifications: "Specifications",
+  reference: "Reference",
+  referenceSource: "Source",
   specsLoading: "Loading specifications…",
   trustedSpecs: "Trusted specs",
   trustedSpecsNote:
@@ -154,6 +156,8 @@ const km: Record<TranslationKey, string> = {
   less: "តិចជាង",
   viewFullSpecs: "មើលលក្ខណៈបច្ចេកទេសពេញលេញ",
   specifications: "លក្ខណៈបច្ចេកទេស",
+  reference: "ឯកសារយោង",
+  referenceSource: "ប្រភព",
   specsLoading: "កំពុងផ្ទុកលក្ខណៈបច្ចេកទេស…",
   trustedSpecs: "ផ្ទៀងផ្ទាត់",
   trustedSpecsNote:

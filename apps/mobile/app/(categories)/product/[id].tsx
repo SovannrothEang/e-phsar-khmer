@@ -161,7 +161,7 @@ export default function ProductDetailScreen() {
 
   const isExpired = listing.status === "expired";
   // The trusted spec page the poster attached; the backend nulls it once the
-  // page is unpublished or its brand/model is inactive, so the chip hides too.
+  // page is missing or its brand/model is inactive, so the chip hides too.
   const productRef = listingProduct;
   // Only a real sheet earns the inline block: loading, a 404 or an empty
   // sheet renders nothing; the chip remains the way to the screen.
