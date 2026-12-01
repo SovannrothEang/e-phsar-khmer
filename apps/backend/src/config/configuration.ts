@@ -2,11 +2,15 @@ import { validate } from './config.validation';
 
 export default () => {
   const env = validate(process.env);
-  // `api` must not hold background work: on a scale-to-zero host every
-  // instance that does is an instance that never idles. The role is the
-  // master switch; the individual OUTBOX_WORKER_ENABLED / ACCOUNT_PURGE_ENABLED
-  // / PAYMENT_RECONCILER_ENABLED flags keep working inside the worker shapes.
-  const runsBackgroundWork = env.APP_ROLE !== 'api';
+  // `api` must not hold BullMQ workers: on a scale-to-zero host every instance
+  // that does is an instance that never idles. The outbox drain and the payment
+  // reconciler are not BullMQ workers — they poll Postgres — so every role runs
+  // them: the instance that writes an outbox row cannot hand the work to a
+  // worker that the same deploy never started. The individual
+  // OUTBOX_WORKER_ENABLED / ACCOUNT_PURGE_ENABLED / PAYMENT_RECONCILER_ENABLED
+  // flags still opt out explicitly. Account purge stays role-gated because it
+  // deletes data, and `api` is the shape an operator picks to run none.
+  const queueWorkersEnabled = env.APP_ROLE !== 'api';
   const defaultPoolMax =
     env.APP_ROLE === 'api' ? 5 : env.APP_ROLE === 'worker' ? 15 : 20;
   return {
@@ -72,7 +76,7 @@ export default () => {
       limit: env.THROTTLE_LIMIT,
     },
     outbox: {
-      workerEnabled: env.OUTBOX_WORKER_ENABLED && runsBackgroundWork,
+      workerEnabled: env.OUTBOX_WORKER_ENABLED,
       workerConcurrency: env.OUTBOX_WORKER_CONCURRENCY,
       pollIntervalMs: env.OUTBOX_POLL_INTERVAL_MS,
       batchSize: env.OUTBOX_BATCH_SIZE,
@@ -84,7 +88,7 @@ export default () => {
       retentionDays: env.OUTBOX_RETENTION_DAYS,
     },
     accounts: {
-      purgeEnabled: env.ACCOUNT_PURGE_ENABLED && runsBackgroundWork,
+      purgeEnabled: env.ACCOUNT_PURGE_ENABLED && queueWorkersEnabled,
       purgeIntervalMs: env.ACCOUNT_PURGE_INTERVAL_MS,
     },
     queue: {
@@ -100,7 +104,7 @@ export default () => {
       jobAttempts: env.PAYMENT_JOB_ATTEMPTS,
       jobBackoffMs: env.PAYMENT_JOB_BACKOFF_MS,
       workerConcurrency: env.PAYMENT_WORKER_CONCURRENCY,
-      reconcilerEnabled: env.PAYMENT_RECONCILER_ENABLED && runsBackgroundWork,
+      reconcilerEnabled: env.PAYMENT_RECONCILER_ENABLED,
       reconcileIntervalMs: env.PAYMENT_RECONCILE_INTERVAL_MS,
       reconcileIdleIntervalMs: env.PAYMENT_RECONCILE_IDLE_INTERVAL_MS,
       reconcileProviders: env.PAYMENT_RECONCILE_PROVIDERS.split(',')

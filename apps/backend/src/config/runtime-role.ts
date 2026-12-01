@@ -9,8 +9,8 @@
  *
  * A `.env`-only value is *not* benign — this was documented as harmless and it
  * is not. The module graph would keep `all` (five blocking Redis connections)
- * while the validated config applied `api` (pool 5, every background timer
- * off), the exact inverse of the budget this switch exists to enforce. So
+ * while the validated config applied `api` (pool 5, no BullMQ workers, account
+ * purge off), the exact inverse of the budget this switch exists to enforce. So
  * `wiredAppRole` is captured once, here, while the raw environment is still
  * the whole story, and `assertRoleIsExported` refuses a boot where the two
  * readings disagree.
@@ -31,8 +31,13 @@ export function resolveAppRole(
  */
 export const wiredAppRole: AppRole = resolveAppRole();
 
-/** `api` serves HTTP only; both other shapes start BullMQ workers. */
-export function runsBackgroundWork(role: AppRole = wiredAppRole): boolean {
+/**
+ * Whether this shape starts BullMQ `Worker`s and the account purge. Deliberately
+ * not the gate for the outbox drain or the payment reconciler: those poll
+ * Postgres and every role must run them, or a role enqueues work nothing in the
+ * same deploy consumes.
+ */
+export function runsQueueWorkers(role: AppRole = wiredAppRole): boolean {
   return role !== 'api';
 }
 
@@ -66,5 +71,5 @@ export function backgroundProviders<T>(
   providers: readonly T[],
   role: AppRole = wiredAppRole,
 ): T[] {
-  return runsBackgroundWork(role) ? [...providers] : [];
+  return runsQueueWorkers(role) ? [...providers] : [];
 }

@@ -67,29 +67,20 @@ describe('role-aware database pool', () => {
 });
 
 describe('role-aware background work', () => {
-  it('turns every in-process loop off in the api role', () => {
-    const config = withEnvironment(
-      {
-        APP_ROLE: 'api',
-        OUTBOX_WORKER_ENABLED: 'true',
-        ACCOUNT_PURGE_ENABLED: 'true',
-        PAYMENT_RECONCILER_ENABLED: 'true',
-      },
-      () => configuration(),
-    );
-
-    expect(config.outbox.workerEnabled).toBe(false);
-    expect(config.accounts.purgeEnabled).toBe(false);
-    expect(config.payment.reconcilerEnabled).toBe(false);
-  });
-
-  it('keeps them on in the worker and all shapes', () => {
-    for (const role of ['worker', 'all']) {
+  it('drains the outbox and runs the reconciler in every role, so a role cannot enqueue work nothing consumes', () => {
+    for (const role of ['api', 'worker', 'all']) {
       const config = withEnvironment({ APP_ROLE: role }, () => configuration());
       expect(config.outbox.workerEnabled).toBe(true);
-      expect(config.accounts.purgeEnabled).toBe(true);
       expect(config.payment.reconcilerEnabled).toBe(true);
     }
+  });
+
+  it('keeps the api role from deleting accounts', () => {
+    const api = withEnvironment({ APP_ROLE: 'api' }, () => configuration());
+    expect(api.accounts.purgeEnabled).toBe(false);
+
+    const all = withEnvironment({ APP_ROLE: 'all' }, () => configuration());
+    expect(all.accounts.purgeEnabled).toBe(true);
   });
 
   it('still honours an explicit false inside a worker shape', () => {

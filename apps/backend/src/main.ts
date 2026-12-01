@@ -5,9 +5,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { parseFrontendOrigins } from './config/config.validation';
 import {
   assertRoleIsExported,
-  runsBackgroundWork,
+  runsQueueWorkers,
   type AppRole,
 } from './config/runtime-role';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
@@ -65,23 +66,12 @@ async function bootstrap() {
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)));
 
-  const rawOrigins = process.env.FRONTEND_ORIGINS ?? '';
-  const frontendOrigins = rawOrigins
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  // An empty list in production already failed the boot in the config schema;
+  // outside it, `origin: true` is the localhost convenience.
+  const frontendOrigins = parseFrontendOrigins(
+    process.env.FRONTEND_ORIGINS ?? '',
+  );
   const isProduction = process.env.NODE_ENV === 'production';
-
-  // `origin: true` reflects whatever origin asks, so with credentials on it
-  // grants every site a logged-in context. That is tolerable while developing
-  // against arbitrary localhost ports; in production it is a misconfiguration
-  // (a forgotten env var), so boot fails loudly rather than silently opening
-  // the API to any origin.
-  if (isProduction && frontendOrigins.length === 0) {
-    throw new Error(
-      'FRONTEND_ORIGINS must list the allowed browser origins in production: CORS with credentials cannot default to every origin. Set it to a comma-separated list, e.g. "https://phsarkhmer.com".',
-    );
-  }
 
   app.enableCors({
     origin: frontendOrigins.length ? frontendOrigins : true,
@@ -107,8 +97,8 @@ async function bootstrap() {
     console.log(
       `🚀 Server listening on port ${process.env.PORT ?? 3000} (env: ${
         process.env.NODE_ENV ?? 'development'
-      }, role: ${appRole}, background work: ${
-        runsBackgroundWork(appRole) ? 'on' : 'off'
+      }, role: ${appRole}, queue workers: ${
+        runsQueueWorkers(appRole) ? 'on' : 'off'
       })`,
     );
   });
