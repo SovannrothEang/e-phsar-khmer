@@ -1,6 +1,7 @@
 import { Effect, Layer } from 'effect';
 import { DbClientTag } from '../../../../db/db.provider';
 import { PaymentGatewayRegistryTag } from '../../../providers/payment-gateway-registry.provider';
+import { RECOVERABLE_FAILURE_CODES } from '../../../reconciler/reconcile-policy';
 import { processProviderEvent } from './process-provider-event.use-case';
 
 /**
@@ -173,7 +174,7 @@ function build(overrides: ProviderOverrides = {}) {
     )) as string;
   };
 
-  return { attempt, run };
+  return { attempt, transaction, run };
 }
 
 describe('processProviderEvent — a late payment', () => {
@@ -244,6 +245,67 @@ describe('processProviderEvent — a late payment', () => {
     expect(attempt.status).toBe('failed');
     expect(mockUpsertPayment).not.toHaveBeenCalled();
     expect(mockPostLedger).not.toHaveBeenCalled();
+    expect(mockSettleProviderEvent).toHaveBeenCalledWith({
+      id: EVENT_ID,
+      status: 'ignored',
+    });
+  });
+
+  it.each([
+    'CHARGE_GATEWAY_ERROR', // no QR ever existed — nothing a payer could pay
+    'PROVIDER_NOT_REGISTERED',
+    'GATEWAY_NOT_CONFIGURED',
+  ])(
+    'refuses to resurrect a genuinely failed attempt (%s)',
+    async (failureCode) => {
+      const { attempt, run } = build();
+      attempt.failureCode = failureCode;
+
+      await expect(run()).resolves.toBe('ignored_already_settled');
+
+      // A verified callback claiming success is not evidence against a
+      // failure the provider itself reported.
+      expect(attempt.status).toBe('failed');
+      expect(mockUpdateAttempt).not.toHaveBeenCalled();
+      expect(mockUpsertPayment).not.toHaveBeenCalled();
+      expect(mockRecordHistory).not.toHaveBeenCalled();
+      expect(mockPostLedger).not.toHaveBeenCalled();
+      expect(mockEnqueueSettled).not.toHaveBeenCalled();
+      expect(mockSettleProviderEvent).toHaveBeenCalledWith({
+        id: EVENT_ID,
+        status: 'ignored',
+      });
+    },
+  );
+
+  it.each(RECOVERABLE_FAILURE_CODES)(
+    'settles a late success after a recoverable failure (%s), matching the reconcile policy',
+    async (failureCode) => {
+      const { attempt, run } = build();
+      attempt.failureCode = failureCode;
+
+      await expect(run()).resolves.toBe('succeeded');
+
+      expect(mockRecordHistory).toHaveBeenCalledWith(
+        expect.objectContaining({ reason: 'late_payment' }),
+      );
+      expect(mockPostLedger).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('leaves an already-succeeded transaction untouched, even past a recoverable failure', async () => {
+    const { transaction, run } = build();
+    transaction.status = 'succeeded';
+
+    await expect(run()).resolves.toBe('ignored_already_settled');
+
+    // No second settlement: `completed_at` and the history trail are final
+    // once the transaction reached `succeeded`.
+    expect(mockUpdateAttempt).not.toHaveBeenCalled();
+    expect(mockUpsertPayment).not.toHaveBeenCalled();
+    expect(mockRecordHistory).not.toHaveBeenCalled();
+    expect(mockPostLedger).not.toHaveBeenCalled();
+    expect(mockEnqueueSettled).not.toHaveBeenCalled();
     expect(mockSettleProviderEvent).toHaveBeenCalledWith({
       id: EVENT_ID,
       status: 'ignored',
