@@ -428,6 +428,13 @@
       "when": 1795937081902,
       "tag": "0060_wise_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796115961025,
+      "tag": "0061_provider_event_exhausted",
+      "breakpoints": true
     }
   ]
 }
