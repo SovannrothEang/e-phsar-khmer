@@ -1,8 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 /**
- * Header that carries the shared secret for the internal maintenance routes
- * (`POST /internal/payments/reconcile`, `POST /internal/jobs/run`).
+ * Header that carries the per-route secret for the internal maintenance routes
+ * (`POST /internal/payments/reconcile` and `POST /internal/jobs/run`). The
+ * header name is shared; the expected value is not — each route reads its own
+ * configuration key, so a captured header is useless on the other route.
  */
 export const SECRET_HEADER = 'x-internal-secret';
 

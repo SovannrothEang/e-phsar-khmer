@@ -186,6 +186,61 @@ describe('INTERNAL_RECONCILE_SECRET', () => {
   });
 });
 
+describe('INTERNAL_JOBS_SECRET', () => {
+  it('treats an absent or blank value as disabled, not a validation error', () => {
+    expect(
+      validate({ ...requiredEnvironment }).INTERNAL_JOBS_SECRET,
+    ).toBeUndefined();
+    expect(
+      validate({
+        ...requiredEnvironment,
+        INTERNAL_JOBS_SECRET: '   ',
+      }).INTERNAL_JOBS_SECRET,
+    ).toBeUndefined();
+  });
+
+  it('rejects a value shorter than 16 characters', () => {
+    expect(() =>
+      validate({
+        ...requiredEnvironment,
+        INTERNAL_JOBS_SECRET: 'too-short',
+      }),
+    ).toThrow('INTERNAL_JOBS_SECRET');
+  });
+
+  it('accepts and trims a 16+ character value', () => {
+    expect(
+      validate({
+        ...requiredEnvironment,
+        INTERNAL_JOBS_SECRET: '  jobssecret16chars  ',
+      }).INTERNAL_JOBS_SECRET,
+    ).toBe('jobssecret16chars');
+  });
+
+  it('refuses to boot with the same value as the reconcile secret', () => {
+    // One value for both routes is the shared, replayable credential this
+    // split exists to remove.
+    expect(() =>
+      validate({
+        ...requiredEnvironment,
+        INTERNAL_RECONCILE_SECRET: 'abcdefghijklmnop',
+        INTERNAL_JOBS_SECRET: 'abcdefghijklmnop',
+      }),
+    ).toThrow('INTERNAL_JOBS_SECRET must differ');
+  });
+
+  it('accepts two different values', () => {
+    const env = validate({
+      ...requiredEnvironment,
+      INTERNAL_RECONCILE_SECRET: 'abcdefghijklmnop',
+      INTERNAL_JOBS_SECRET: 'qrstuvwxyz012345',
+    });
+
+    expect(env.INTERNAL_RECONCILE_SECRET).toBe('abcdefghijklmnop');
+    expect(env.INTERNAL_JOBS_SECRET).toBe('qrstuvwxyz012345');
+  });
+});
+
 describe('APP_ROLE', () => {
   it('defaults to all, the single-process shape every deploy had before the switch', () => {
     expect(validate({ ...requiredEnvironment }).APP_ROLE).toBe('all');

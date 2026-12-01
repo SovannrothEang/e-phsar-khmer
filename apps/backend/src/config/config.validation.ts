@@ -210,6 +210,18 @@ const baseEnvSchema = z.object({
     .refine((value) => value === undefined || value.length >= 16, {
       message: 'INTERNAL_RECONCILE_SECRET must be at least 16 characters',
     }),
+  // Secret for `POST /internal/jobs/run` (outbox retention + account purge).
+  // Deliberately its own value: a captured cron header must not also be able
+  // to drive payment reconciliation. Blank or absent disables the route (it
+  // answers 503) instead of failing the boot.
+  INTERNAL_JOBS_SECRET: z
+    .string()
+    .optional()
+    .or(z.literal(''))
+    .transform((value) => value?.trim() || undefined)
+    .refine((value) => value === undefined || value.length >= 16, {
+      message: 'INTERNAL_JOBS_SECRET must be at least 16 characters',
+    }),
 
   // ABA PayWay gateway credentials. Optional so build/tests don't require
   // sandbox access — AbaPaywayProvider fails fast with a clear message if
@@ -310,6 +322,21 @@ const envSchema = baseEnvSchema.superRefine((env, ctx) => {
       code: z.ZodIssueCode.custom,
       path: ['JWT_REFRESH_SECRET'],
       message: 'JWT_REFRESH_SECRET must differ from JWT_SECRET',
+    });
+  }
+
+  // One value for both internal routes would restore the shared, replayable
+  // credential: the header a cron sends for housekeeping could drive payment
+  // reconciliation too. Refuse the boot instead of running them with one key.
+  if (
+    env.INTERNAL_JOBS_SECRET !== undefined &&
+    env.INTERNAL_JOBS_SECRET === env.INTERNAL_RECONCILE_SECRET
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['INTERNAL_JOBS_SECRET'],
+      message:
+        'INTERNAL_JOBS_SECRET must differ from INTERNAL_RECONCILE_SECRET',
     });
   }
 });

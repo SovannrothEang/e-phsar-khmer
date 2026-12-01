@@ -89,14 +89,21 @@ export class AccountPurgeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Removes every account past the retention window, in batches. Returns how
-   * many were deleted — the number a test or a manual run cares about.
+   * Removes accounts past the retention window, in batches, stopping after
+   * `maxAccounts` (the manual route passes a cap; the timer path passes none).
+   * Returns how many were deleted — the number a test or a manual run cares
+   * about.
    */
-  async purgeDueAccounts(): Promise<number> {
+  async purgeDueAccounts(
+    maxAccounts = Number.POSITIVE_INFINITY,
+  ): Promise<number> {
     let removed = 0;
 
     for (;;) {
-      const batch = await this.purgeBatch();
+      const batchSize = Math.min(PURGE_BATCH_SIZE, maxAccounts - removed);
+      if (batchSize <= 0) return removed;
+
+      const batch = await this.purgeBatch(batchSize);
       removed += batch.length;
 
       // Storage cleanup happens outside the transaction — the rows are
@@ -110,7 +117,7 @@ export class AccountPurgeService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      if (batch.length < PURGE_BATCH_SIZE) return removed;
+      if (batch.length < batchSize) return removed;
     }
   }
 
@@ -119,7 +126,7 @@ export class AccountPurgeService implements OnModuleInit, OnModuleDestroy {
    * instances (or two ticks) from claiming the same rows — each takes a
    * disjoint set, and neither blocks on the other.
    */
-  private async purgeBatch(): Promise<
+  private async purgeBatch(limit = PURGE_BATCH_SIZE): Promise<
     {
       id: string;
       profilePhotoUrl: string | null;
@@ -146,7 +153,7 @@ export class AccountPurgeService implements OnModuleInit, OnModuleDestroy {
           ),
         )
         .orderBy(users.deletedAt)
-        .limit(PURGE_BATCH_SIZE)
+        .limit(limit)
         .for('update', { skipLocked: true });
 
       if (due.length === 0) return [];

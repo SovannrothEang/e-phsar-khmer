@@ -15,6 +15,15 @@ const SWEEP_BATCH_SIZE = 1000;
 const MAX_BATCHES_PER_SWEEP = 50;
 
 /**
+ * What one sweep actually did. `already-running` is a distinct outcome on
+ * purpose: reporting it as "0 purged" would claim a completed sweep that
+ * found nothing, which is the opposite of what happened.
+ */
+export type OutboxSweepOutcome =
+  | { status: 'ran'; purged: number }
+  | { status: 'already-running' };
+
+/**
  * Purges `published` outbox rows older than `OUTBOX_RETENTION_DAYS`
  * (default 7; `0` or less disables it). Without this the table only grows —
  * the Bakong poll loop alone writes one row per round per pending attempt.
@@ -80,7 +89,8 @@ export class OutboxRetention
    */
   async sweep(): Promise<number> {
     try {
-      return await this.runOnce();
+      const outcome = await this.runOnce();
+      return outcome.status === 'ran' ? outcome.purged : 0;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`Outbox retention sweep failed: ${message}`);
@@ -91,9 +101,12 @@ export class OutboxRetention
   /**
    * Cron path: one sweep that **throws** on failure, so the caller can answer
    * non-2xx and the pinger retries. Also used by `sweep()`.
+   *
+   * A call that overlaps a sweep already in progress does nothing and says so;
+   * the caller must not treat that as a finished run.
    */
-  async runOnce(): Promise<number> {
-    if (this.sweeping) return 0;
+  async runOnce(): Promise<OutboxSweepOutcome> {
+    if (this.sweeping) return { status: 'already-running' };
     this.sweeping = true;
     let total = 0;
     try {
@@ -113,6 +126,6 @@ export class OutboxRetention
     } finally {
       this.sweeping = false;
     }
-    return total;
+    return { status: 'ran', purged: total };
   }
 }

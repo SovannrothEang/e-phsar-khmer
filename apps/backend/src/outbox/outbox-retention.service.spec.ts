@@ -47,12 +47,32 @@ describe('OutboxRetention.sweep', () => {
     expect(purgePublished).toHaveBeenCalledTimes(50);
   });
 
+  it('reports an overlapping run instead of a fake zero', async () => {
+    const { retention, purgePublished } = makeRetention([1000, 0]);
+
+    const first = retention.runOnce();
+    // `runOnce` sets its flag before the first await, so this overlaps.
+    const second = retention.runOnce();
+
+    await expect(second).resolves.toEqual({ status: 'already-running' });
+    await expect(first).resolves.toEqual({ status: 'ran', purged: 1000 });
+    expect(purgePublished).toHaveBeenCalledTimes(2);
+  });
+
   it('swallows a database error instead of crashing the timer', async () => {
     const { retention, purgePublished } = makeRetention([]);
     purgePublished.mockReset();
     purgePublished.mockRejectedValue(new Error('connection lost'));
 
     await expect(retention.sweep()).resolves.toBe(0);
+  });
+
+  it('still throws from the cron path so the pinger retries', async () => {
+    const { retention, purgePublished } = makeRetention([]);
+    purgePublished.mockReset();
+    purgePublished.mockRejectedValue(new Error('connection lost'));
+
+    await expect(retention.runOnce()).rejects.toThrow('connection lost');
   });
 });
 
