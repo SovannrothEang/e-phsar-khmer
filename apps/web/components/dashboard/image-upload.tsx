@@ -6,15 +6,13 @@ import DbImage, { isStorageObjectUrl } from "@/components/common/DbImage";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { signUpload, type UploadScope } from "@/actions/files";
+import { MAX_UPLOAD_BYTES } from "@/lib/upload";
 import {
   IMMUTABLE_CACHE_CONTROL,
   prepareImageForUpload,
   UploadRejected,
 } from "@/lib/upload-image";
 import { cn } from "@/lib/utils";
-
-// Mirrors backend FilesService.validateImage (5MB, image/*).
-const MAX_SIZE = 5 * 1024 * 1024;
 
 interface ImageUploadProps {
   scope: UploadScope;
@@ -59,8 +57,10 @@ export function ImageUpload({
       toast.error("Only image files are allowed");
       return;
     }
-    if (file.size > MAX_SIZE) {
-      toast.error("Image must be 5MB or smaller");
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error(
+        `Image must be ${MAX_UPLOAD_BYTES / (1024 * 1024)}MB or smaller`,
+      );
       return;
     }
 

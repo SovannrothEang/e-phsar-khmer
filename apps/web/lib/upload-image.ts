@@ -4,7 +4,7 @@ import {
   resolveUploadMime,
   shouldReencode,
   targetDimensions,
-} from "./upload";
+} from "./upload.ts";
 
 /** What the picker uploads after the browser has prepared it. */
 export interface PreparedUpload {
@@ -15,9 +15,12 @@ export interface PreparedUpload {
 }
 
 export class UploadRejected extends Error {
-  constructor(public readonly reason: "unsupported-type" | "too-large") {
+  readonly reason: "unsupported-type" | "too-large";
+
+  constructor(reason: "unsupported-type" | "too-large") {
     super(reason);
     this.name = "UploadRejected";
+    this.reason = reason;
   }
 }
 
@@ -25,10 +28,28 @@ export class UploadRejected extends Error {
 export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /**
+ * Whether this browser can actually encode WebP through a canvas. `toDataURL`
+ * silently answers PNG where WebP encoding is missing, so the answer is read
+ * back from the probe instead of assumed.
+ */
+export function detectWebpEncoding(): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    return canvas.toDataURL("image/webp").startsWith("data:image/webp");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Turns a picked file into what we actually want to store: type-checked,
- * size-gated, long side capped at `MAX_STORED_LONG_SIDE`, and re-encoded to
- * WebP when the browser can (q85; a small WebP is left alone, and nothing is
- * ever upscaled).
+ * size-gated, long side capped at `MAX_STORED_LONG_SIDE`, re-encoded only
+ * when the browser must resize it (q85; nothing is ever upscaled).
+ * GIFs and everything already inside the cap keep the bytes they arrived
+ * in, so animation and format survive the round trip.
  *
  * Two rules matter more than the code:
  *
@@ -59,15 +80,15 @@ export async function prepareImageForUpload(
       width: bitmap.width,
       height: bitmap.height,
       mime,
-      canEncodeWebp: true,
+      canEncodeWebp: detectWebpEncoding(),
     });
     if (!reencoded) return { file, mime, reencoded: false };
 
-    const blob = await encode(bitmap, target.width, target.height, mime);
+    const blob = await encode(bitmap, target.width, target.height);
     if (!blob) return { file, mime, reencoded: false };
 
     return {
-      file: new File([blob], withWebpExtension(file.name), {
+      file: new File([blob], withEncodedExtension(file.name, blob.type), {
         type: blob.type,
         lastModified: file.lastModified,
       }),
@@ -106,7 +127,6 @@ async function encode(
   source: ImageBitmap | HTMLImageElement,
   width: number,
   height: number,
-  sourceMime: string,
 ): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -115,15 +135,25 @@ async function encode(
   if (!context) return null;
   context.drawImage(source, 0, 0, width, height);
 
-  // GIF loses its animation on a canvas, so it is resized only when it must
-  // be — and then as PNG (the animation is what the user picked).
-  const type = sourceMime === "image/gif" ? "image/png" : "image/webp";
   return new Promise<Blob | null>((resolve) =>
-    canvas.toBlob((blob) => resolve(blob), type, RECODE_QUALITY),
+    canvas.toBlob((blob) => resolve(blob), "image/webp", RECODE_QUALITY),
   );
 }
 
-function withWebpExtension(name: string): string {
+const EXT_BY_MIME: Record<string, string> = {
+  "image/webp": "webp",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+};
+
+/**
+ * Rename a re-encoded file so its extension matches the bytes we produced —
+ * `toBlob` answers PNG when the asked WebP is unsupported, and a `.webp` name
+ * over PNG bytes breaks every consumer that trusts the extension.
+ */
+export function withEncodedExtension(name: string, mime: string): string {
+  const ext = EXT_BY_MIME[mime];
+  if (!ext) return name;
   const base = name.replace(/\.[^.]+$/, "");
-  return `${base || "image"}.webp`;
+  return `${base || "image"}.${ext}`;
 }
