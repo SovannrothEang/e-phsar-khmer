@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { useRouter } from "@/i18n/routing";
 import { followUser, unfollowUser } from "@/actions/follows";
+import { isFollowableBy } from "@/lib/follow/state";
 
 interface FollowButtonProps {
   /** The user being followed. */
@@ -71,17 +72,12 @@ export function FollowButton({
   const [following, setFollowing] = useState(initialFollowing);
   const [pending, setPending] = useState(false);
 
-  // Following yourself is not a thing, and the backend refuses it — so the
-  // control simply isn't there.
-  if (viewerId === userId) return null;
+  // No control for an anonymous visitor (it would only bounce to sign-in) or
+  // on the viewer's own profile (the backend refuses a self-follow) — so the
+  // button simply isn't there.
+  if (!isFollowableBy(viewerId, userId)) return null;
 
   async function handleClick() {
-    if (!viewerId) {
-      toast.error(t("signInToFollow"));
-      router.push("/login");
-      return;
-    }
-
     const next = !following;
     // Optimistic: the toggle IS the interaction, so waiting a round trip to
     // move it reads as broken. Reverted below if the call fails.

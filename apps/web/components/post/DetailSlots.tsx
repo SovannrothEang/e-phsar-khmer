@@ -9,16 +9,19 @@ import {
 import { ApplyJobButton, ApplyJobButtonPlaceholder } from "./ApplyJobButton";
 import type { JobApplyState } from "./Post-Detail";
 import { loadFollowStatus } from "@/actions/follows";
+import { followSlotView, isFollowableBy } from "@/lib/follow/state";
 
 /**
  * The two pieces of the listing page that depend on the viewer — the follow
  * toggle's state and the Apply control's résumé lookup.
  *
- * The follow state is fetched by the browser after mount, so the server HTML
- * for the listing is the same for every viewer and no per-viewer query holds
- * up the response. Until it lands the slot shows the real control's chrome as
- * a disabled stand-in, then swaps the button in. The Apply lookup stays a
- * server promise: it needs the résumé, which the browser must not fetch.
+ * The listing HTML never carries a per-viewer follow state: the browser asks
+ * for it after mount, and only for a viewer who can act on it — an anonymous
+ * visitor gets no Follow control at all. Until the answer lands the slot shows
+ * the real control's chrome as a disabled stand-in, then swaps the button in;
+ * a later background refetch leaves that button mounted instead of dropping
+ * back to the stand-in. The Apply lookup stays a server promise: it needs the
+ * résumé, which the browser must not fetch.
  */
 
 /**
@@ -39,21 +42,23 @@ type FollowProps = Omit<
 >;
 
 export function FollowSlot({ userId, viewerId, ...rest }: FollowProps) {
-  // Nothing to ask for a signed-out viewer or the seller's own ad; the button
-  // itself renders the sign-in bounce or nothing at all.
-  const needsLookup = !!viewerId && viewerId !== userId;
-  const { data, isPending, isFetching } = useQuery({
+  // Nothing to ask for a signed-out viewer or the seller's own ad — the slot
+  // is hidden outright rather than showing a control that cannot act.
+  const { data } = useQuery({
     queryKey: followStatusKey(userId),
     queryFn: () => loadFollowStatus(userId),
-    enabled: needsLookup,
+    enabled: isFollowableBy(viewerId, userId),
     staleTime: 0,
     gcTime: 0,
   });
 
-  // `isFetching` as well as `isPending`: a remount can start with a cached
-  // answer, and showing it before the background refetch lands is exactly the
-  // flash of a stale label this slot exists to avoid.
-  if (needsLookup && (isPending || isFetching)) {
+  // Decided by whether an answer exists, not by whether a request is in
+  // flight: `isFetching` also turns on for every background refetch, and
+  // swapping a settled button for the stand-in is what made the label flash.
+  const state = followSlotView({ viewerId, userId, following: data });
+
+  if (state.kind === "hidden") return null;
+  if (state.kind === "pending") {
     return <FollowButtonPlaceholder className={rest.className} />;
   }
 
@@ -63,10 +68,10 @@ export function FollowSlot({ userId, viewerId, ...rest }: FollowProps) {
       // Keyed on the resolved value so the button is remounted (and re-seeded)
       // if the answer changes under it. `FollowButton` keeps its own state and
       // never re-reads `initialFollowing`.
-      key={`${userId}:${data ?? false}`}
+      key={`${userId}:${state.initialFollowing}`}
       userId={userId}
       viewerId={viewerId}
-      initialFollowing={data ?? false}
+      initialFollowing={state.initialFollowing}
     />
   );
 }
