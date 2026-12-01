@@ -92,7 +92,7 @@ export interface ReconcileSummary {
   newestPendingAgeMs: number | null;
   /** Stale provider events re-enqueued for processing this pass. */
   providerEventsRedriven: number;
-  /** Stale provider events that spent their whole re-drive budget. */
+  /** Stale provider events that spent their whole re-drive budget and were marked exhausted. */
   providerEventsExhausted: number;
   /** Provider event rows deleted by the hourly retention sweep. */
   providerEventsPurged: number;

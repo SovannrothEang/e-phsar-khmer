@@ -9,9 +9,16 @@ import {
 import { paymentAttempts } from './payment-attempt';
 import { paymentSchema } from './payment.pg-schema';
 
+/**
+ * `received` is the only non-terminal state: a row sits there until
+ * `processProviderEvent` settles it or the re-drive sweep spends its budget
+ * and marks it `exhausted`. That mark matters twice — the sweep only reads
+ * `received` rows, so a burnt row stops being re-read, and retention deletes
+ * every non-`received` row after the dedupe window.
+ */
 export const paymentProviderEventStatusEnum = paymentSchema.enum(
   'payment_provider_event_status',
-  ['received', 'processed', 'ignored', 'failed'],
+  ['received', 'processed', 'ignored', 'failed', 'exhausted'],
 );
 
 /**

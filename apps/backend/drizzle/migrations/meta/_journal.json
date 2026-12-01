@@ -414,6 +414,13 @@
       "when": 1795084891607,
       "tag": "0058_fixed_blue_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796115457652,
+      "tag": "0059_deep_sunset_bain",
+      "breakpoints": true
     }
   ]
 }
