@@ -296,7 +296,7 @@ export interface BackendListing {
   likeCount?: number | null;
   /** Trusted spec page id stored on the listing (always a column, may be null). */
   productModelId?: string | null;
-  /** Resolved by the backend only while the linked page is published. */
+  /** Resolved by the backend only while the linked spec page is visible. */
   product?: BackendProductRef | null;
   status: string;
   /**

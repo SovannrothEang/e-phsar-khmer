@@ -1,5 +1,5 @@
 {
-  "id": "d7b45fbb-449f-4e83-81b6-7ecb35574e75",
+  "id": "1a34eb80-6212-48ea-afcc-b176ef576fac",
   "prevId": "568ed804-e2e2-4b8b-8d1e-4b018c466f33",
   "version": "7",
   "dialect": "postgresql",
@@ -6719,6 +6719,18 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "engine_type": {
+          "name": "engine_type",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reference_url": {
+          "name": "reference_url",
+          "type": "varchar(1000)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_published": {
           "name": "is_published",
           "type": "boolean",
@@ -10417,8 +10429,7 @@
         "received",
         "processed",
         "ignored",
-        "failed",
-        "exhausted"
+        "failed"
       ]
     },
     "payment.payment_log_level": {

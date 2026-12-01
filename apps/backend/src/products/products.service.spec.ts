@@ -14,7 +14,7 @@ const dialect = new PgDialect();
 function selectChain(result: unknown[]) {
   const limit = jest.fn().mockResolvedValue(result);
   // `.orderBy()` is the end of `listAdmin`'s chain and the middle of
-  // `listPublished`'s — real drizzle returns a thenable that also has
+  // `list`'s — real drizzle returns a thenable that also has
   // `.limit()`, so the mock must be both.
   const orderByResult = Object.assign(Promise.resolve(result), { limit });
   const orderBy = jest.fn(() => orderByResult);
@@ -64,19 +64,20 @@ const summaryRow = {
 const detailRow = {
   ...summaryRow,
   specGroups: [{ title: 'Display', rows: [{ label: 'Size', value: '6.1"' }] }],
-  isPublished: true,
+  engineType: null,
+  referenceUrl: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
 
 describe('ProductsService public reads', () => {
-  it('lists published products with the caller limit', async () => {
+  it('lists public products with the caller limit', async () => {
     const db = makeDb();
     const service = makeService(db);
     const { chain, orderBy, limit } = selectChain([summaryRow]);
     db.select.mockReturnValue(chain);
 
-    const rows = await service.listPublished({ limit: 6 });
+    const rows = await service.list({ limit: 6 });
 
     expect(rows).toEqual([summaryRow]);
     expect(orderBy).toHaveBeenCalled();
@@ -89,10 +90,10 @@ describe('ProductsService public reads', () => {
     const { chain, where } = selectChain([]);
     db.select.mockReturnValue(chain);
 
-    await service.listPublished({ q: 'iphone 18', limit: 5 });
+    await service.list({ q: 'iphone 18', limit: 5 });
 
     const compiled = dialect.sqlToQuery(where.mock.calls[0][0] as SQL);
-    expect(compiled.sql).toContain('"is_published"');
+    expect(compiled.sql).not.toContain('"is_published"');
     expect(compiled.sql).toContain('is_active');
     expect(compiled.sql.match(/ilike/gi)?.length).toBe(8);
     expect(compiled.params).toEqual(expect.arrayContaining(['iphone%', '18%']));
@@ -105,32 +106,32 @@ describe('ProductsService public reads', () => {
     const { chain, where } = selectChain([]);
     db.select.mockReturnValue(chain);
 
-    await service.listPublished({ q: '100%', limit: 5 });
+    await service.list({ q: '100%', limit: 5 });
 
     const compiled = dialect.sqlToQuery(where.mock.calls[0][0] as SQL);
     expect(compiled.params).toContain('100\\%%');
   });
 
-  it('returns a published page by brand/model slug', async () => {
+  it('returns a public page by brand/model slug', async () => {
     const db = makeDb();
     const service = makeService(db);
     const { chain } = selectChain([detailRow]);
     db.select.mockReturnValue(chain);
 
-    await expect(
-      service.getPublishedBySlug('apple', 'iphone-16'),
-    ).resolves.toEqual(detailRow);
+    await expect(service.getBySlug('apple', 'iphone-16')).resolves.toEqual(
+      detailRow,
+    );
   });
 
-  it('404s a missing or unpublished page', async () => {
+  it('404s an unknown page', async () => {
     const db = makeDb();
     const service = makeService(db);
     const { chain } = selectChain([]);
     db.select.mockReturnValue(chain);
 
-    await expect(
-      service.getPublishedBySlug('apple', 'nope'),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getBySlug('apple', 'nope')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('lists every spec page for the admin table', async () => {
@@ -145,22 +146,22 @@ describe('ProductsService public reads', () => {
 });
 
 describe('ProductsService listing gate', () => {
-  it('resolves when the model has a published page', async () => {
+  it('resolves when the model has a spec page', async () => {
     const db = makeDb();
     const service = makeService(db);
     const { chain } = selectChain([{ id: 'spec-1' }]);
     db.select.mockReturnValue(chain);
 
-    await expect(service.assertPublishedModel('m1')).resolves.toBeUndefined();
+    await expect(service.assertSpecPage('m1')).resolves.toBeUndefined();
   });
 
-  it('rejects a model without a published page', async () => {
+  it('rejects a model without a spec page', async () => {
     const db = makeDb();
     const service = makeService(db);
     const { chain } = selectChain([]);
     db.select.mockReturnValue(chain);
 
-    await expect(service.assertPublishedModel('m1')).rejects.toBeInstanceOf(
+    await expect(service.assertSpecPage('m1')).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
@@ -168,14 +169,14 @@ describe('ProductsService listing gate', () => {
   it('rejects a spec whose family differs from the listing subcategory', async () => {
     const db = makeDb();
     const service = makeService(db);
-    // 1) the published-spec probe returns a phone-family row
+    // 1) the spec-page probe returns a phone-family row
     db.select.mockReturnValueOnce(
       selectChain([{ id: 'p1', family: 'phone' }]).chain,
     );
     // 2) the subcategory probe returns cars-for-sale
     db.select.mockReturnValueOnce(simpleSelect([{ slug: 'cars-for-sale' }]));
 
-    await expect(service.assertPublishedModel('m1', 'sub-car')).rejects.toThrow(
+    await expect(service.assertSpecPage('m1', 'sub-car')).rejects.toThrow(
       BadRequestException,
     );
   });
@@ -189,11 +190,11 @@ describe('ProductsService listing gate', () => {
     db.select.mockReturnValueOnce(simpleSelect([{ slug: 'laptops' }]));
 
     await expect(
-      service.assertPublishedModel('m1', 'sub-laptop'),
+      service.assertSpecPage('m1', 'sub-laptop'),
     ).resolves.toBeUndefined();
   });
 
-  it('maps a published ref for the listing detail', async () => {
+  it('maps a public ref for the listing detail', async () => {
     const db = makeDb();
     const service = makeService(db);
     const { chain } = selectChain([
@@ -207,7 +208,7 @@ describe('ProductsService listing gate', () => {
     ]);
     db.select.mockReturnValue(chain);
 
-    await expect(service.getPublishedRefByModelId('m1')).resolves.toEqual({
+    await expect(service.getRefByModelId('m1')).resolves.toEqual({
       modelId: 'm1',
       brandSlug: 'apple',
       brandName: 'Apple',
@@ -222,12 +223,12 @@ describe('ProductsService listing gate', () => {
     const { chain } = selectChain([]);
     db.select.mockReturnValue(chain);
 
-    await expect(service.getPublishedRefByModelId('m1')).resolves.toBeNull();
+    await expect(service.getRefByModelId('m1')).resolves.toBeNull();
   });
 });
 
 describe('ProductsService admin writes', () => {
-  it('creates a spec page with trimmed groups and published by default', async () => {
+  it('creates a spec page with trimmed groups and no optionals', async () => {
     const db = makeDb();
     const service = makeService(db);
     const values = jest.fn(() => ({
@@ -256,7 +257,8 @@ describe('ProductsService admin writes', () => {
       specGroups: [
         { title: 'Display', rows: [{ label: 'Size', value: '6.1"' }] },
       ],
-      isPublished: true,
+      engineType: null,
+      referenceUrl: null,
     });
   });
 
@@ -330,11 +332,11 @@ describe('ProductsService admin writes', () => {
     db.select.mockReturnValue(simpleSelect([]));
 
     await expect(
-      service.updateAdmin('spec-1', { isPublished: false }),
+      service.updateAdmin('spec-1', { referenceUrl: null }),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('updates groups and publish state', async () => {
+  it('updates groups and the reference link', async () => {
     const db = makeDb();
     const service = makeService(db);
     db.select
@@ -349,12 +351,59 @@ describe('ProductsService admin writes', () => {
       specGroups: [
         { title: 'Battery', rows: [{ label: 'Type', value: 'Li-Ion' }] },
       ],
-      isPublished: false,
+      referenceUrl: ' https://www.gsmarena.com/apple_iphone_16-13317.php ',
     });
 
     expect(set).toHaveBeenCalledWith(
-      expect.objectContaining({ isPublished: false }),
+      expect.objectContaining({
+        referenceUrl: 'https://www.gsmarena.com/apple_iphone_16-13317.php',
+      }),
     );
+  });
+
+  it('normalizes an engine type to its active option name', async () => {
+    const db = makeDb();
+    const service = makeService(db);
+    db.select
+      .mockReturnValueOnce(
+        simpleSelect([{ id: 'spec-1', family: 'car', specGroups: [] }]),
+      )
+      .mockReturnValueOnce(selectChain([{ name: 'Petrol' }]).chain) // option
+      .mockReturnValueOnce(
+        selectChain([{ ...detailRow, family: 'car' }]).chain,
+      );
+    const set = jest.fn(() => ({ where: jest.fn() }));
+    db.update.mockReturnValue({ set });
+
+    await service.updateAdmin('spec-1', { engineType: 'petrol' });
+    expect(set).toHaveBeenCalledWith({ engineType: 'Petrol' });
+  });
+
+  it('rejects an engine type outside the active lookup', async () => {
+    const db = makeDb();
+    const service = makeService(db);
+    db.select
+      .mockReturnValueOnce(
+        simpleSelect([{ id: 'spec-1', family: 'car', specGroups: [] }]),
+      )
+      .mockReturnValueOnce(selectChain([]).chain);
+
+    await expect(
+      service.updateAdmin('spec-1', { engineType: 'Steam' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects an engine type on a non-vehicle family', async () => {
+    const db = makeDb();
+    const service = makeService(db);
+    db.select.mockReturnValueOnce(
+      simpleSelect([{ id: 'spec-1', family: 'phone', specGroups: [] }]),
+    );
+
+    await expect(
+      service.updateAdmin('spec-1', { engineType: 'Petrol' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('404s a delete on a missing page', async () => {
@@ -563,7 +612,7 @@ describe('ProductsService families', () => {
     const { chain, where } = selectChain([]);
     db.select.mockReturnValue(chain);
 
-    await service.listPublished({ family: 'car' });
+    await service.list({ family: 'car' });
 
     const compiled = dialect.sqlToQuery(where.mock.calls[0][0] as SQL);
     expect(compiled.sql).toContain('"family"');

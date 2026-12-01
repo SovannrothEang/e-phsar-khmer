@@ -27,7 +27,7 @@ export class AdminProductsController {
   constructor(private readonly service: ProductsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List product specs (published and draft)' })
+  @ApiOperation({ summary: 'List all product specs' })
   list(@Query() query: QueryProductsDto) {
     return this.service.listAdmin(query.family);
   }

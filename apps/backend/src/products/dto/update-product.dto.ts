@@ -3,9 +3,9 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsOptional,
   IsString,
+  IsUrl,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -31,7 +31,15 @@ export class UpdateProductDto {
   @MaxLength(500)
   image?: string;
 
+  /** Null clears the engine-type tag. */
   @IsOptional()
-  @IsBoolean()
-  isPublished?: boolean;
+  @IsString()
+  @MaxLength(60)
+  engineType?: string | null;
+
+  /** Null clears the reference link. */
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(1000)
+  referenceUrl?: string | null;
 }

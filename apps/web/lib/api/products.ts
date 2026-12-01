@@ -12,11 +12,10 @@ interface Envelope<T> {
 }
 
 /**
- * Published product specs. Used by the public search page (top matches) and by
- * the listing post form, which loads the published catalogue for its family to
- * power the "Product Specification" picker and pasted-link resolution.
- * Fail-soft: the caller renders without the section rather than taking the
- * page down.
+ * Product specs. Used by the public search page (top matches) and by the
+ * listing post form, which loads the public catalogue for its family to power
+ * the "Product Specification" picker and pasted-link resolution. Fail-soft:
+ * the caller renders without the section rather than taking the page down.
  */
 export async function getProducts(
   q?: string,
@@ -39,7 +38,7 @@ export async function getProducts(
   }
 }
 
-/** One public spec page; `null` means missing or unpublished (→ 404). */
+/** One public spec page; `null` means missing or catalogue-inactive (→ 404). */
 export async function getProduct(
   brandSlug: string,
   modelSlug: string,

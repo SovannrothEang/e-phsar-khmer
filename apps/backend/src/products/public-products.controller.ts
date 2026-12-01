@@ -12,22 +12,21 @@ export class PublicProductsController {
   @Get()
   @Public()
   @ApiOperation({
-    summary:
-      'Search published product specs (public, used by search + post form)',
+    summary: 'Search product specs (public, used by search + post form)',
   })
   list(@Query() query: QueryProductsDto) {
-    return this.service.listPublished(query);
+    return this.service.list(query);
   }
 
   @Get(':brandSlug/:modelSlug')
   @Public()
   @ApiOperation({
-    summary: 'Get a published product spec page by brand/model slug',
+    summary: 'Get a product spec page by brand/model slug',
   })
   getOne(
     @Param('brandSlug') brandSlug: string,
     @Param('modelSlug') modelSlug: string,
   ) {
-    return this.service.getPublishedBySlug(brandSlug, modelSlug);
+    return this.service.getBySlug(brandSlug, modelSlug);
   }
 }

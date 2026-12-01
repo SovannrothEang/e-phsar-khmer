@@ -1,1 +1,0 @@
-ALTER TYPE "payment"."payment_provider_event_status" ADD VALUE 'exhausted';

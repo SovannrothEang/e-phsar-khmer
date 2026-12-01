@@ -27,8 +27,8 @@ function makeService(db: ReturnType<typeof makeDb>) {
     countLikes: jest.fn().mockResolvedValue(0),
   };
   const productsService = {
-    assertPublishedModel: jest.fn().mockResolvedValue(undefined),
-    getPublishedRefByModelId: jest.fn().mockResolvedValue(null),
+    assertSpecPage: jest.fn().mockResolvedValue(undefined),
+    getRefByModelId: jest.fn().mockResolvedValue(null),
   };
   const notifications = {
     notifyStaff: jest.fn().mockResolvedValue(undefined),
@@ -1376,8 +1376,8 @@ describe('ListingsService product spec attachment', () => {
   function setup() {
     const db = { ...makeDb(), transaction: jest.fn() };
     const products = {
-      assertPublishedModel: jest.fn().mockResolvedValue(undefined),
-      getPublishedRefByModelId: jest.fn().mockResolvedValue(productRef),
+      assertSpecPage: jest.fn().mockResolvedValue(undefined),
+      getRefByModelId: jest.fn().mockResolvedValue(productRef),
     };
     const entitlements = {
       assertPhotos: jest.fn().mockResolvedValue(undefined),
@@ -1410,11 +1410,11 @@ describe('ListingsService product spec attachment', () => {
     };
   }
 
-  it('rejects a create whose product page is not published', async () => {
+  it('rejects a create whose product has no visible spec page', async () => {
     const { db, service, products } = setup();
-    products.assertPublishedModel.mockRejectedValue(
+    products.assertSpecPage.mockRejectedValue(
       new BadRequestException(
-        'productModelId must reference a published product spec',
+        'productModelId must reference an existing product spec',
       ),
     );
     db.select
@@ -1453,17 +1453,15 @@ describe('ListingsService product spec attachment', () => {
       productModelId: 'm1',
     } as never);
 
-    expect(products.assertPublishedModel).toHaveBeenCalledWith('m1', 'sub-1');
+    expect(products.assertSpecPage).toHaveBeenCalledWith('m1', 'sub-1');
     expect(values).toHaveBeenCalledWith(
       expect.objectContaining({ productModelId: 'm1' }),
     );
   });
 
-  it('rejects an update that points at an unpublished product', async () => {
+  it('rejects an update that points at a product with no visible spec page', async () => {
     const { db, service, products } = setup();
-    products.assertPublishedModel.mockRejectedValue(
-      new BadRequestException('nope'),
-    );
+    products.assertSpecPage.mockRejectedValue(new BadRequestException('nope'));
     jest.spyOn(service, 'findById').mockResolvedValue({
       id: 'l1',
       userId: 'u1',
@@ -1475,7 +1473,7 @@ describe('ListingsService product spec attachment', () => {
     await expect(
       service.update('u1', 'l1', { productModelId: 'm1' } as never),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(products.assertPublishedModel).toHaveBeenCalledWith('m1', 'sub-1');
+    expect(products.assertSpecPage).toHaveBeenCalledWith('m1', 'sub-1');
     expect(db.transaction).not.toHaveBeenCalled();
   });
 
@@ -1502,13 +1500,13 @@ describe('ListingsService product spec attachment', () => {
 
     await service.update('u1', 'l1', { productModelId: null } as never);
 
-    expect(products.assertPublishedModel).not.toHaveBeenCalled();
+    expect(products.assertSpecPage).not.toHaveBeenCalled();
     expect(set).toHaveBeenCalledWith(
       expect.objectContaining({ productModelId: null }),
     );
   });
 
-  it('embeds the published product ref on the detail read', async () => {
+  it('embeds the product ref on the detail read', async () => {
     const { db, service, products } = setup();
     db.select
       .mockReturnValueOnce(
@@ -1524,7 +1522,7 @@ describe('ListingsService product spec attachment', () => {
     const result = await service.findById('l1');
 
     expect(result.product).toEqual(productRef);
-    expect(products.getPublishedRefByModelId).toHaveBeenCalledWith('m1');
+    expect(products.getRefByModelId).toHaveBeenCalledWith('m1');
   });
 
   it('reads no product ref when the listing has no link', async () => {
@@ -1540,7 +1538,7 @@ describe('ListingsService product spec attachment', () => {
     const result = await service.findById('l1');
 
     expect(result.product).toBeNull();
-    expect(products.getPublishedRefByModelId).not.toHaveBeenCalled();
+    expect(products.getRefByModelId).not.toHaveBeenCalled();
   });
 });
 
@@ -1608,8 +1606,8 @@ describe('ListingsService update rules', () => {
       reconcileListingsSafely: jest.fn().mockResolvedValue(undefined),
     };
     const products = {
-      assertPublishedModel: jest.fn().mockResolvedValue(undefined),
-      getPublishedRefByModelId: jest.fn().mockResolvedValue(null),
+      assertSpecPage: jest.fn().mockResolvedValue(undefined),
+      getRefByModelId: jest.fn().mockResolvedValue(null),
     };
     const files = {
       removeOwnedByPublicUrl: jest.fn().mockResolvedValue(undefined),
@@ -1790,7 +1788,7 @@ describe('ListingsService update rules', () => {
       productModelId: 'm1',
     } as never);
 
-    expect(products.assertPublishedModel).toHaveBeenCalledWith('m1', 'sub-2');
+    expect(products.assertSpecPage).toHaveBeenCalledWith('m1', 'sub-2');
   });
 
   it('re-validates a carried product link when the category changes', async () => {
@@ -1803,7 +1801,7 @@ describe('ListingsService update rules', () => {
       attributes: {},
     } as never);
 
-    expect(products.assertPublishedModel).toHaveBeenCalledWith('m1', 'sub-2');
+    expect(products.assertSpecPage).toHaveBeenCalledWith('m1', 'sub-2');
   });
 
   it('does not re-check an unchanged product on a text-only edit', async () => {
@@ -1811,7 +1809,7 @@ describe('ListingsService update rules', () => {
 
     await service.update('u1', 'l1', { title: 'typo fix' } as never);
 
-    expect(products.assertPublishedModel).not.toHaveBeenCalled();
+    expect(products.assertSpecPage).not.toHaveBeenCalled();
   });
 
   it('uses the target scope for the photo allowance', async () => {

@@ -3,10 +3,10 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsIn,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
   MaxLength,
   ValidateNested,
@@ -37,8 +37,15 @@ export class CreateProductDto {
   @Type(() => ProductSpecGroupDto)
   specGroups: ProductSpecGroupDto[];
 
-  /** Defaults to true — an admin creating a page intends it to be visible. */
+  /** An active `enginetypes` option name; vehicles only. */
   @IsOptional()
-  @IsBoolean()
-  isPublished?: boolean;
+  @IsString()
+  @MaxLength(60)
+  engineType?: string | null;
+
+  /** http(s) source URL shown at the bottom of the spec page. */
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(1000)
+  referenceUrl?: string | null;
 }

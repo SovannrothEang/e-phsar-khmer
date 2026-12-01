@@ -116,7 +116,7 @@ export class CreateListingDto {
 
   /**
    * The trusted product-spec page this ad links to (a `models` id). Validated
-   * by the service against a *published* spec page; null clears it on update.
+   * by the service against a page the public can open; null clears it on update.
    * Optional — the posting forms offer it without requiring it.
    */
   @ApiPropertyOptional()

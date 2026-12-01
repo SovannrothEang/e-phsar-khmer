@@ -63,10 +63,13 @@ export interface ProductDetail extends ProductSummary {
   /** The staff-uploaded image (raw); empty when the model image is used. */
   specImage: string | null;
   specGroups: ProductSpecGroup[];
-  isPublished: boolean;
+  /** Powertrain tag for vehicle families; null elsewhere or when unset. */
+  engineType: string | null;
+  /** Staff source link; rendered at the bottom of the spec page when present. */
+  referenceUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/** Admin rows share the public shape; drafts are simply included. */
+/** Admin rows share the public shape. */
 export type AdminProduct = ProductDetail;

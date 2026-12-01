@@ -10,6 +10,7 @@ import { and, asc, eq, ilike, or, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { DRIZZLE } from '../db/drizzle.provider';
 import type { DbClient } from '../db/drizzle.provider';
+import { attributeOptions } from '../db/schema/attributes.schema';
 import {
   brands,
   modelSubcategoryLinks,
@@ -59,12 +60,15 @@ export interface PublicProduct extends PublicProductSummary {
   /** The staff-uploaded image (raw); empty when the model image is used. */
   specImage: string | null;
   specGroups: ProductSpecGroup[];
-  isPublished: boolean;
+  /** Powertrain tag for vehicle families; null elsewhere or when unset. */
+  engineType: string | null;
+  /** Staff source link; rendered at the bottom of the page when present. */
+  referenceUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-/** Admin rows carry the same shape as the public page (plus drafts). */
+/** Admin rows carry the same shape as the public page. */
 export type AdminProduct = PublicProduct;
 
 const detailFields = {
@@ -80,7 +84,8 @@ const detailFields = {
   image: sql<string | null>`coalesce(${productSpecs.image}, ${models.image})`,
   specImage: productSpecs.image,
   specGroups: productSpecs.specGroups,
-  isPublished: productSpecs.isPublished,
+  engineType: productSpecs.engineType,
+  referenceUrl: productSpecs.referenceUrl,
   createdAt: productSpecs.createdAt,
   updatedAt: productSpecs.updatedAt,
 };
@@ -91,21 +96,15 @@ export class ProductsService {
 
   /**
    * A page is visible to the public (and attachable from the post form) only
-   * when the spec is published AND both catalogue rows are active — an
-   * unpublished page must not leak through a direct URL, and a deactivated
-   * brand/model must disappear from search instead of advertising itself.
+   * while both catalogue rows are active — a deactivated brand/model must
+   * disappear from search instead of advertising itself. Every saved spec
+   * page is public now that draft/publish state is gone.
    */
   private visibility(): SQL[] {
-    return [
-      eq(productSpecs.isPublished, true),
-      eq(models.isActive, true),
-      eq(brands.isActive, true),
-    ];
+    return [eq(models.isActive, true), eq(brands.isActive, true)];
   }
 
-  async listPublished(
-    query: QueryProductsDto = {},
-  ): Promise<PublicProductSummary[]> {
+  async list(query: QueryProductsDto = {}): Promise<PublicProductSummary[]> {
     const conditions = this.visibility();
     if (query.family) {
       conditions.push(eq(productSpecs.family, query.family));
@@ -147,7 +146,7 @@ export class ProductsService {
       .limit(query.limit ?? 10);
   }
 
-  async getPublishedBySlug(
+  async getBySlug(
     brandSlug: string,
     modelSlug: string,
   ): Promise<PublicProduct> {
@@ -183,6 +182,7 @@ export class ProductsService {
     const specGroups = this.normalizeGroups(dto.specGroups);
     this.assertTemplateGroups(template, specGroups, []);
     await this.assertModelInFamily(dto.modelId, template);
+    const engineType = await this.resolveEngineType(dto.family, dto.engineType);
 
     let id: string;
     try {
@@ -193,7 +193,8 @@ export class ProductsService {
           family: dto.family,
           image: dto.image?.trim() || null,
           specGroups,
-          isPublished: dto.isPublished ?? true,
+          engineType,
+          referenceUrl: dto.referenceUrl?.trim() || null,
         })
         .returning({ id: productSpecs.id });
       id = row.id;
@@ -228,7 +229,15 @@ export class ProductsService {
     if (dto.image !== undefined) {
       patch.image = dto.image.trim() || null;
     }
-    if (dto.isPublished !== undefined) patch.isPublished = dto.isPublished;
+    if (dto.engineType !== undefined) {
+      patch.engineType = await this.resolveEngineType(
+        existing.family,
+        dto.engineType,
+      );
+    }
+    if (dto.referenceUrl !== undefined) {
+      patch.referenceUrl = dto.referenceUrl?.trim() || null;
+    }
 
     if (Object.keys(patch).length > 0) {
       await this.db
@@ -244,6 +253,42 @@ export class ProductsService {
     return getProductSpecTemplate(family as ProductSpecFamily);
   }
 
+  /**
+   * Validate and normalize the vehicle powertrain tag against the same
+   * `enginetypes` lookup the listing form uses, so a spec page and an ad can
+   * never spell "Petrol" two ways. Null/empty clears the tag.
+   */
+  private async resolveEngineType(
+    family: ProductSpecFamily,
+    engineType: string | null | undefined,
+  ): Promise<string | null> {
+    const value = engineType?.trim();
+    if (!value) return null;
+    if (family !== 'car' && family !== 'motorcycle') {
+      throw new BadRequestException(
+        'engineType only applies to car and motorcycle spec pages',
+      );
+    }
+
+    const [option] = await this.db
+      .select({ name: attributeOptions.name })
+      .from(attributeOptions)
+      .where(
+        and(
+          eq(attributeOptions.type, 'enginetypes'),
+          or(
+            eq(attributeOptions.name, value),
+            eq(attributeOptions.slug, value.toLowerCase()),
+          ),
+        ),
+      )
+      .limit(1);
+    if (!option) {
+      throw new BadRequestException('engineType must be an engine type option');
+    }
+    return option.name;
+  }
+
   async removeAdmin(id: string): Promise<{ id: string }> {
     const [row] = await this.db
       .delete(productSpecs)
@@ -255,13 +300,10 @@ export class ProductsService {
 
   /**
    * Listing create/update gate: a listing may only point at a page the public
-   * can actually open. Called before the write; see the TOCTOU note in the
-   * plan (a publish flip in between hides the link, never corrupts the row).
+   * can actually open. Called before the write; a catalogue deactivation in
+   * between hides the link, never corrupts the row.
    */
-  async assertPublishedModel(
-    modelId: string,
-    subcategoryId?: string,
-  ): Promise<void> {
+  async assertSpecPage(modelId: string, subcategoryId?: string): Promise<void> {
     const [row] = await this.db
       .select({ id: productSpecs.id, family: productSpecs.family })
       .from(productSpecs)
@@ -271,7 +313,7 @@ export class ProductsService {
       .limit(1);
     if (!row) {
       throw new BadRequestException(
-        'productModelId must reference a published product spec',
+        'productModelId must reference an existing product spec',
       );
     }
     if (!subcategoryId) return;
@@ -291,8 +333,8 @@ export class ProductsService {
     }
   }
 
-  /** Detail-page embed: null when unlinked, unpublished or catalogue-inactive. */
-  async getPublishedRefByModelId(modelId: string): Promise<ProductRef | null> {
+  /** Detail-page embed: null when unlinked, missing or catalogue-inactive. */
+  async getRefByModelId(modelId: string): Promise<ProductRef | null> {
     const [row] = await this.db
       .select({
         modelId: productSpecs.modelId,

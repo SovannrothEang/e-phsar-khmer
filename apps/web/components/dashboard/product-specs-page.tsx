@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,8 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/sonner";
+import { getAdminAttributes } from "@/actions/admin-attributes";
 import { getAdminBrands } from "@/actions/admin-brands";
 import { getAdminModels } from "@/actions/admin-models";
 import { getAdminProducts } from "@/actions/admin-products";
@@ -37,7 +37,6 @@ import {
 import { AdminPage } from "@/components/dashboard/admin-page";
 import { ImageUpload } from "@/components/dashboard/image-upload";
 import {
-  AdminFilter,
   AdminSearch,
   AdminTable,
   DateCell,
@@ -54,7 +53,6 @@ import type {
   ProductSpecGroup,
   ProductSpecTemplate,
 } from "@/types/product";
-import { cn } from "@/lib/utils";
 
 /**
  * One field's values, in order. A template field can carry several rows with
@@ -135,10 +133,13 @@ function TemplateFields({
   template,
   values,
   onChange,
+  footer,
 }: {
   template: ProductSpecTemplate;
   values: SpecValues;
   onChange: (values: SpecValues) => void;
+  /** Rendered inside the scroll area, after the last template section. */
+  footer?: ReactNode;
 }) {
   return (
     <div className="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
@@ -236,6 +237,7 @@ function TemplateFields({
           </div>
         </div>
       ))}
+      {footer}
     </div>
   );
 }
@@ -271,9 +273,12 @@ function normalizeFreeformGroups(
 function FreeformGroups({
   groups,
   onChange,
+  footer,
 }: {
   groups: ProductSpecGroup[];
   onChange: (groups: ProductSpecGroup[]) => void;
+  /** Rendered inside the scroll area, after the group editor. */
+  footer?: ReactNode;
 }) {
   const patchGroup = (gi: number, patch: Partial<ProductSpecGroup>) =>
     onChange(
@@ -383,6 +388,7 @@ function FreeformGroups({
         <Plus className="mr-1 size-3.5" />
         Add group
       </Button>
+      {footer}
     </div>
   );
 }
@@ -434,22 +440,62 @@ function LegacyGroups({
   );
 }
 
-function PublishToggle({
+function EngineTypeField({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="grid gap-2">
+      <label className="type-body-sm font-medium">Engine type</label>
+      <Select
+        value={value || "none"}
+        onValueChange={(next) => onChange(next === "none" ? "" : next)}
+      >
+        <SelectTrigger>
+          <SelectValue placeholder="Choose an engine type" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">Not set</SelectItem>
+          {options.map((name) => (
+            <SelectItem key={name} value={name}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="type-meta text-muted-foreground">
+        Shown as a tag on the model page. Options come from Attributes → Engine
+        types.
+      </p>
+    </div>
+  );
+}
+
+function ReferenceField({
   value,
   onChange,
 }: {
-  value: boolean;
-  onChange: (value: boolean) => void;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
-      <div>
-        <p className="type-body-sm font-medium">Published</p>
-        <p className="type-meta text-muted-foreground">
-          Draft pages are hidden from search and from the post form.
-        </p>
-      </div>
-      <Switch checked={value} onCheckedChange={onChange} />
+    <div className="grid gap-2">
+      <label className="type-body-sm font-medium">Reference</label>
+      <Input
+        type="url"
+        value={value}
+        maxLength={1000}
+        placeholder="https://example.com/specs"
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <p className="type-meta text-muted-foreground">
+        Shown as a clickable source link at the bottom of the spec page.
+      </p>
     </div>
   );
 }
@@ -460,6 +506,7 @@ function CreateProductForm({
   subcategoryId,
   template,
   usedModelIds,
+  engineTypes,
   onSuccess,
   onCancel,
 }: {
@@ -468,12 +515,14 @@ function CreateProductForm({
   subcategoryId?: string;
   template: ProductSpecTemplate;
   usedModelIds: Set<string>;
+  engineTypes: string[];
   onSuccess: (label: string) => void;
   onCancel: () => void;
 }) {
   const [brandId, setBrandId] = useState("");
   const [modelId, setModelId] = useState("");
-  const [isPublished, setIsPublished] = useState(true);
+  const [engineType, setEngineType] = useState("");
+  const [referenceUrl, setReferenceUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [values, setValues] = useState<SpecValues>({});
   const [groups, setGroups] = useState<ProductSpecGroup[]>([emptyGroup()]);
@@ -520,7 +569,8 @@ function CreateProductForm({
       family,
       image: imageUrl,
       specGroups,
-      isPublished,
+      engineType,
+      referenceUrl,
     });
     setSaving(false);
     if (!res.success) {
@@ -589,7 +639,13 @@ function CreateProductForm({
         ) : null}
       </div>
 
-      <PublishToggle value={isPublished} onChange={setIsPublished} />
+      {family === "car" || family === "motorcycle" ? (
+        <EngineTypeField
+          value={engineType}
+          options={engineTypes}
+          onChange={setEngineType}
+        />
+      ) : null}
 
       <div className="grid gap-2">
         <label className="type-body-sm font-medium">Product image</label>
@@ -609,12 +665,21 @@ function CreateProductForm({
       <div className="space-y-2">
         <p className="type-body-sm font-medium">Specifications</p>
         {template.mode === "freeform" ? (
-          <FreeformGroups groups={groups} onChange={setGroups} />
+          <FreeformGroups
+            groups={groups}
+            onChange={setGroups}
+            footer={
+              <ReferenceField value={referenceUrl} onChange={setReferenceUrl} />
+            }
+          />
         ) : (
           <TemplateFields
             template={template}
             values={values}
             onChange={setValues}
+            footer={
+              <ReferenceField value={referenceUrl} onChange={setReferenceUrl} />
+            }
           />
         )}
       </div>
@@ -643,11 +708,13 @@ function CreateProductForm({
 function EditProductForm({
   product,
   template,
+  engineTypes,
   onSuccess,
   onCancel,
 }: {
   product: AdminProduct;
   template: ProductSpecTemplate;
+  engineTypes: string[];
   onSuccess: () => void;
   onCancel: () => void;
 }) {
@@ -660,7 +727,8 @@ function EditProductForm({
   const [groups, setGroups] = useState<ProductSpecGroup[]>(() =>
     product.specGroups.length > 0 ? product.specGroups : [emptyGroup()],
   );
-  const [isPublished, setIsPublished] = useState(product.isPublished);
+  const [engineType, setEngineType] = useState(product.engineType ?? "");
+  const [referenceUrl, setReferenceUrl] = useState(product.referenceUrl ?? "");
   const [imageUrl, setImageUrl] = useState(product.specImage ?? "");
   const [saving, setSaving] = useState(false);
 
@@ -686,7 +754,8 @@ function EditProductForm({
     const res = await updateProduct(product.id, {
       specGroups,
       image: imageUrl,
-      isPublished,
+      engineType,
+      referenceUrl,
     });
     setSaving(false);
     if (!res.success) {
@@ -708,7 +777,13 @@ function EditProductForm({
         </p>
       </div>
 
-      <PublishToggle value={isPublished} onChange={setIsPublished} />
+      {product.family === "car" || product.family === "motorcycle" ? (
+        <EngineTypeField
+          value={engineType}
+          options={engineTypes}
+          onChange={setEngineType}
+        />
+      ) : null}
 
       <div className="grid gap-2">
         <label className="type-body-sm font-medium">Product image</label>
@@ -726,16 +801,25 @@ function EditProductForm({
       </div>
 
       {template.mode === "freeform" ? (
-        <FreeformGroups groups={groups} onChange={setGroups} />
+        <FreeformGroups
+          groups={groups}
+          onChange={setGroups}
+          footer={
+            <ReferenceField value={referenceUrl} onChange={setReferenceUrl} />
+          }
+        />
       ) : (
-        <>
-          <TemplateFields
-            template={template}
-            values={values}
-            onChange={setValues}
-          />
-          <LegacyGroups groups={legacy} onChange={setLegacy} />
-        </>
+        <TemplateFields
+          template={template}
+          values={values}
+          onChange={setValues}
+          footer={
+            <>
+              <LegacyGroups groups={legacy} onChange={setLegacy} />
+              <ReferenceField value={referenceUrl} onChange={setReferenceUrl} />
+            </>
+          }
+        />
       )}
 
       <DialogFooter>
@@ -838,6 +922,13 @@ export function ProductSpecsPage({
     queryKey: ["admin", "subcategories"],
     queryFn: getAdminSubcategories,
   });
+  const isVehicleFamily = family === "car" || family === "motorcycle";
+  const { data: engineTypeRows = [] } = useQuery({
+    queryKey: ["admin", "attributes", "enginetypes"],
+    queryFn: () => getAdminAttributes("enginetypes"),
+    enabled: isVehicleFamily,
+  });
+  const engineTypes = engineTypeRows.map((option) => option.name);
 
   const refreshProducts = () =>
     queryClient.invalidateQueries({
@@ -845,7 +936,6 @@ export function ProductSpecsPage({
     });
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -877,21 +967,20 @@ export function ProductSpecsPage({
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return productList.filter((product) => {
-      if (statusFilter === "published" && !product.isPublished) return false;
-      if (statusFilter === "draft" && product.isPublished) return false;
       if (!query) return true;
       return [
         product.brandName,
         product.brandSlug,
         product.modelName,
         product.modelSlug,
+        product.engineType ?? "",
         ...product.specGroups.map((group) => group.title),
       ]
         .join(" ")
         .toLowerCase()
         .includes(query);
     });
-  }, [productList, searchQuery, statusFilter]);
+  }, [productList, searchQuery]);
 
   const openEditDialog = (product: AdminProduct) => {
     setSelectedProduct(product);
@@ -928,23 +1017,6 @@ export function ProductSpecsPage({
       sortValue: specCount,
       cell: (product) => (
         <span className="tabular-nums">{specCount(product)}</span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      sortValue: (product) => (product.isPublished ? 1 : 0),
-      cell: (product) => (
-        <span
-          className={cn(
-            "inline-flex items-center rounded px-2 py-0.5 type-body-sm",
-            product.isPublished
-              ? "bg-emerald-50 dark:bg-emerald-950/400/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          {product.isPublished ? "Published" : "Draft"}
-        </span>
       ),
     },
     {
@@ -986,8 +1058,8 @@ export function ProductSpecsPage({
         title={`Product Specifications — ${label}`}
         description={
           template?.mode === "freeform"
-            ? `Freeform ${label.toLowerCase()} specification pages: add the sections and fields each vehicle needs. Only published pages are offered on the post form.`
-            : `Fixed ${label.toLowerCase()} specification pages written by staff. Only published pages are offered on the post form.`
+            ? `Freeform ${label.toLowerCase()} specification pages: add the sections and fields each vehicle needs. Every saved page is offered on the post form.`
+            : `Fixed ${label.toLowerCase()} specification pages written by staff. Every saved page is offered on the post form.`
         }
         action={
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -1014,6 +1086,7 @@ export function ProductSpecsPage({
                   subcategoryId={familySubcategoryId}
                   template={template}
                   usedModelIds={usedModelIds}
+                  engineTypes={engineTypes}
                   onSuccess={(name) => {
                     refreshProducts();
                     setIsAddDialogOpen(false);
@@ -1030,22 +1103,11 @@ export function ProductSpecsPage({
           </Dialog>
         }
         toolbar={
-          <>
-            <AdminSearch
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search brand, model, section..."
-            />
-            <AdminFilter
-              value={statusFilter}
-              onChange={setStatusFilter}
-              allLabel="All statuses"
-              options={[
-                { value: "published", label: "Published" },
-                { value: "draft", label: "Draft" },
-              ]}
-            />
-          </>
+          <AdminSearch
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search brand, model, section..."
+          />
         }
       >
         {templateUnavailable && (
@@ -1060,7 +1122,7 @@ export function ProductSpecsPage({
           rowKey={(product) => product.id}
           isLoading={isLoading || templateLoading}
           pageSize={20}
-          resetKey={`${searchQuery}:${statusFilter}`}
+          resetKey={searchQuery}
           emptyTitle={`No ${label.toLowerCase()} specification yet`}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
@@ -1073,7 +1135,7 @@ export function ProductSpecsPage({
           <DialogHeader>
             <DialogTitle>Edit Specification</DialogTitle>
             <DialogDescription>
-              The model is fixed; fill the template and publish state.
+              The model is fixed; update the spec sheet and metadata.
             </DialogDescription>
           </DialogHeader>
           {isEditDialogOpen && selectedProduct && template ? (
@@ -1081,6 +1143,7 @@ export function ProductSpecsPage({
               key={selectedProduct.id}
               product={selectedProduct}
               template={template}
+              engineTypes={engineTypes}
               onSuccess={() => {
                 refreshProducts();
                 setSelectedProduct(null);

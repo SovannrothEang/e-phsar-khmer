@@ -668,8 +668,8 @@ export default function ListingPostForm({
 
   /**
    * Pasted product URLs (`/en/product/apple/iphone-16`) resolve locally against
-   * the published list. A URL-shaped paste that does not resolve (an external
-   * link, or a product page that is not published) gets a toast — silently
+   * the loaded product list. A URL-shaped paste that does not resolve (an
+   * external link, or a product page outside the loaded list) gets a toast — silently
    * filtering the list read as "paste is not allowed" (2026-10-28).
    */
   const resolveProductPaste = (text: string) => {

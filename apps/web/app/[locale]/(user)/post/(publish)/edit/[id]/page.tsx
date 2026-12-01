@@ -117,8 +117,8 @@ export default async function EditPostPage({
     contactName: listing.contactName ?? "",
     contactPhones: [0, 1, 2].map((i) => listing.contactPhones[i] ?? ""),
     contactEmail: listing.contactEmail ?? "",
-    // The form clears this at hydration when the linked page is unpublished or
-    // outside the picker's slice; keeping the stored id here lets a save send
+    // The form clears this at hydration when the linked page is missing or
+    // outside the picker's list; keeping the stored id here lets a save send
     // an explicit null for that clear.
     productModelId: listing.productModelId ?? "",
     photos: [...listing.photos]

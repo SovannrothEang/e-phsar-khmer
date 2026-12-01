@@ -35,13 +35,17 @@ export interface ProductSpecDetail {
   image: string | null;
   specImage: string | null;
   specGroups: ProductSpecGroup[];
+  /** Powertrain tag for vehicle families; null elsewhere or when unset. */
+  engineType: string | null;
+  /** Staff source link; rendered at the bottom of the page when present. */
+  referenceUrl: string | null;
 }
 
 /**
- * Public spec page. 404s (as ApiError) for an unknown slug, an unpublished
- * page, or an inactive brand/model — the spec screen renders its not-found
- * state. The listing chip is gated on the embedded `product` ref and never
- * calls this function.
+ * Public spec page. 404s (as ApiError) for an unknown slug, a missing page,
+ * or an inactive brand/model — the spec screen renders its not-found state.
+ * The listing chip is gated on the embedded `product` ref and never calls this
+ * function.
  */
 export async function fetchProductSpec(
   brandSlug: string,
@@ -54,7 +58,7 @@ export async function fetchProductSpec(
   return data;
 }
 
-/** One row of the public published-spec list (`GET /products`). */
+/** One row of the public spec list (`GET /products`). */
 export interface ProductSummary {
   id: string;
   brandSlug: string;
@@ -65,7 +69,7 @@ export interface ProductSummary {
 }
 
 /**
- * Published spec pages matching a keyword over brand/model names and slugs.
+ * Public spec pages matching a keyword over brand/model names and slugs.
  * Public and auth-free; the backend caps `q` at 100 chars and `limit` at 200.
  */
 export async function fetchProducts(

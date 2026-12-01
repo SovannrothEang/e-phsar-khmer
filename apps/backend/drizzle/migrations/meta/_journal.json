@@ -418,8 +418,15 @@
     {
       "idx": 59,
       "version": "7",
-      "when": 1796115457652,
-      "tag": "0059_deep_sunset_bain",
+      "when": 1795937066409,
+      "tag": "0059_white_ultragirl",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795937081902,
+      "tag": "0060_wise_deathstrike",
       "breakpoints": true
     }
   ]

@@ -23,8 +23,8 @@ function fuelTypeOf(
 }
 
 /**
- * The trusted product header — image, brand, badge, model name, family/fuel
- * chips and the staff note. Shared by the product page and the listing
+ * The trusted product header — image, brand, badge, model name,
+ * family/engine-type chips and the staff note. Shared by the product page and the listing
  * detail's inline spec block so both show the same identity. Label strings
  * come from the caller so this file stays free of i18n hooks (the same
  * convention as `ProductCard`).
@@ -44,7 +44,9 @@ export function ProductSpecHeader({
   /** The ad page already has an h1 (the ad title), so it passes "h2". */
   headingLevel?: "h1" | "h2";
 }) {
-  const fuelType = fuelTypeOf(product.specGroups);
+  // Admin-selected engine type wins; older pages without one fall back to a
+  // `Fuel Type` row in the spec sheet.
+  const engineType = product.engineType ?? fuelTypeOf(product.specGroups);
 
   return (
     <header
@@ -83,9 +85,9 @@ export function ProductSpecHeader({
             <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 type-meta text-foreground">
               {FAMILY_LABELS[product.family] ?? product.family}
             </span>
-            {fuelType ? (
+            {engineType ? (
               <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 type-meta text-foreground">
-                {fuelType}
+                {engineType}
               </span>
             ) : null}
           </div>
