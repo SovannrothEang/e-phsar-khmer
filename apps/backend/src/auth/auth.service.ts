@@ -275,6 +275,10 @@ export class AuthService {
   ): Promise<AuthResult> {
     // Moderation ban first: a banned number must not even burn an OTP.
     await this.assertPhoneNotBanned(dto.phone);
+    // Same per-account gate as the password step. This endpoint bcrypt-compares
+    // the password too, so without it a wrong password could be tried here with
+    // no backoff at all — a password oracle the IP buckets cannot stop.
+    await this.loginLockout.assertNotLocked(dto.phone);
     // Registration mode is the caller saying "I am signing up", so an account
     // that already holds this number is a conflict — never a silent login into
     // it. `registerWithPhone` refuses the same numbers; this closes the window
@@ -302,7 +306,7 @@ export class AuthService {
 
     if (existing && existing.passwordHash) {
       const valid = await bcrypt.compare(dto.password, existing.passwordHash);
-      if (!valid) throw new UnauthorizedException('INVALID_CREDENTIALS');
+      if (!valid) throw await this.failedVerifyAttempt(dto.phone);
     }
 
     // Same recovery window as the password path: a deleted account still
@@ -316,7 +320,7 @@ export class AuthService {
         dto.password,
         recoverable.passwordHash,
       );
-      if (!matches) throw new UnauthorizedException('INVALID_CREDENTIALS');
+      if (!matches) throw await this.failedVerifyAttempt(dto.phone);
     }
 
     // Supabase user is only a yes/no proof for the phone provider (spike
@@ -332,17 +336,20 @@ export class AuthService {
       // unknown phone (which can never hold a code row) would answer
       // differently from a real one.
       if (verified.status !== 'ok')
-        throw new UnauthorizedException('Invalid or expired OTP');
+        throw await this.failedVerifyAttempt(dto.phone);
       supabaseUser = { id: 'otp', phone: dto.phone };
     } else {
       const { data, error } = await this.supabaseService.verifyOtp(
         dto.phone,
         dto.token,
       );
-      if (error || !data.user)
-        throw new UnauthorizedException('Invalid or expired OTP');
+      if (error || !data.user) throw await this.failedVerifyAttempt(dto.phone);
       supabaseUser = data.user;
     }
+
+    // Both proofs are in (password + code). A later suspension refusal is not
+    // a credential failure, so it must not extend this account's lockout.
+    await this.loginLockout.reset(dto.phone);
 
     // This endpoint bypasses loginWithPassword, so it needs its own
     // suspension guard — otherwise a suspended account could mint tokens
@@ -431,6 +438,22 @@ export class AuthService {
       device,
       dto.phone,
     );
+  }
+
+  /**
+   * The ONE refusal for every failed credential check on the verify step.
+   * A wrong password must not answer differently from a rejected code: the
+   * password is compared before the code, so any distinguishable body would
+   * let a caller with no valid code learn whether a password is correct.
+   * Both failures also count towards the same per-account lockout the
+   * password step uses, including for phones that hold no account — an
+   * identifier-keyed counter that skipped them would be an existence oracle.
+   */
+  private async failedVerifyAttempt(
+    phone: string,
+  ): Promise<UnauthorizedException> {
+    await this.loginLockout.recordFailure(phone);
+    return new UnauthorizedException('Invalid or expired OTP');
   }
 
   /**
