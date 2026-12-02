@@ -1,10 +1,6 @@
 import type { ProductSpecGroup } from "@/types/product";
+import { specGroupAnchors } from "@/lib/product/spec-anchors";
 import { foldSpecRows } from "@/lib/product/spec-rows";
-import { toSlug } from "@/lib/utils";
-
-export function specGroupAnchor(title: string): string {
-  return `spec-${toSlug(title)}`;
-}
 
 /**
  * The trusted spec sheet, one section per row, full width (captain,
@@ -13,12 +9,14 @@ export function specGroupAnchor(title: string): string {
  * the listing detail so the same sheet cannot render two ways.
  */
 export function ProductSpecGroups({ groups }: { groups: ProductSpecGroup[] }) {
+  const anchors = specGroupAnchors(groups);
+
   return (
     <div className="mt-5 space-y-4">
       {groups.map((group, groupIndex) => (
         <div
           key={`${group.title}-${groupIndex}`}
-          id={specGroupAnchor(group.title)}
+          id={anchors[groupIndex]}
           className="scroll-mt-20 rounded-md border border-border/70 bg-background/40 p-4"
         >
           <h3 className="type-card-heading flex items-center gap-2 text-foreground">

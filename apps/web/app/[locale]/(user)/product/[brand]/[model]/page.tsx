@@ -3,15 +3,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { GridCardPost } from "@/components/ads/GridCardPost";
-import {
-  ProductSpecGroups,
-  specGroupAnchor,
-} from "@/components/product/ProductSpecGroups";
+import { ProductSpecGroups } from "@/components/product/ProductSpecGroups";
 import { ProductSpecHeader } from "@/components/product/ProductSpecHeader";
 import { ProductSpecNav } from "@/components/product/ProductSpecNav";
 import { ProductSpecReference } from "@/components/product/ProductSpecReference";
 import { getListingsFeed, toCardPost } from "@/lib/api/categories";
 import { getProduct } from "@/lib/api/products";
+import { specGroupAnchors } from "@/lib/product/spec-anchors";
 
 type ProductPageParams = Promise<{ brand: string; model: string }>;
 
@@ -64,8 +62,9 @@ export default async function ProductPage({
     product.referenceUrl && /^https?:\/\//i.test(product.referenceUrl)
       ? product.referenceUrl
       : null;
-  const specNavItems = product.specGroups.map((group) => ({
-    id: specGroupAnchor(group.title),
+  const specAnchors = specGroupAnchors(product.specGroups);
+  const specNavItems = product.specGroups.map((group, index) => ({
+    id: specAnchors[index],
     title: group.title,
   }));
 
