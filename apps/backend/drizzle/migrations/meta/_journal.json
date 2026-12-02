@@ -428,6 +428,20 @@
       "when": 1795937081902,
       "tag": "0060_wise_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796193459705,
+      "tag": "0061_left_sage",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796193466489,
+      "tag": "0062_adorable_eternity",
+      "breakpoints": true
     }
   ]
 }

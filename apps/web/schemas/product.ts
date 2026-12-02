@@ -43,9 +43,11 @@ const optionalHttpUrl = z
 export const productSchema = z.object({
   modelId: z.string().min(1, "Model is required"),
   family: z.enum(["car", "motorcycle", "phone", "tablet", "smartwatch"]),
-  image: z
-    .string()
-    .max(500, "Image URL must be at most 500 characters")
+  images: z
+    .array(
+      z.string().trim().max(500, "Image URL must be at most 500 characters"),
+    )
+    .max(5, "A product spec can have at most 5 images")
     .optional(),
   specGroups: z
     .array(productSpecGroupSchema)

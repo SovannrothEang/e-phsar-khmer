@@ -33,7 +33,7 @@ export async function createProduct(unsafeData: z.infer<typeof productSchema>) {
       body: JSON.stringify({
         modelId: parsed.data.modelId,
         family: parsed.data.family,
-        image: parsed.data.image,
+        images: parsed.data.images ?? [],
         specGroups: parsed.data.specGroups,
         engineType: parsed.data.engineType || null,
         referenceUrl: parsed.data.referenceUrl || null,
@@ -59,7 +59,7 @@ export async function updateProduct(
       method: "PATCH",
       body: JSON.stringify({
         specGroups: parsed.data.specGroups,
-        image: parsed.data.image,
+        images: parsed.data.images,
         engineType: parsed.data.engineType || null,
         referenceUrl: parsed.data.referenceUrl || null,
       }),

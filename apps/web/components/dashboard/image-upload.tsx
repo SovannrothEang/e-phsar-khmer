@@ -31,6 +31,12 @@ interface ImageUploadProps {
    *  can clean up files abandoned on cancel (the `path` is what `DELETE /files`
    *  needs; the `url` identifies the upload in the form state). */
   onUpload?: (upload: { path: string; url: string }) => void;
+  /** Allow selecting several files in one picker. */
+  multiple?: boolean;
+  /** Receives every successful URL from a multi-file selection. */
+  onChangeMany?: (urls: string[]) => void;
+  /** Cap how many selected files are uploaded (single mode defaults to 1). */
+  maxFiles?: number;
 }
 
 /**
@@ -50,21 +56,23 @@ export function ImageUpload({
   previewClassName = "h-40 w-40",
   imageFit = "cover",
   onUpload,
+  multiple = false,
+  onChangeMany,
+  maxFiles,
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  async function handleFile(file: File) {
+  async function uploadFile(file: File): Promise<string | null> {
     if (!file.type.startsWith("image/")) {
       toast.error("Only image files are allowed");
-      return;
+      return null;
     }
     if (file.size > MAX_SIZE) {
       toast.error("Image must be 5MB or smaller");
-      return;
+      return null;
     }
 
-    setUploading(true);
     try {
       // Cap the long side and (when the browser can) re-encode to WebP before
       // the bytes leave the device; a failure here uploads the original.
@@ -77,13 +85,13 @@ export function ImageUpload({
             ? "Image must be 10MB or smaller"
             : "Only image files are allowed",
         );
-        return;
+        return null;
       }
 
       const signed = await signUpload(prepared.file.name, scope);
       if (!signed.success) {
         toast.error(signed.error);
-        return;
+        return null;
       }
 
       const res = await fetch(signed.data.signedUrl, {
@@ -99,17 +107,39 @@ export function ImageUpload({
       });
       if (!res.ok) {
         toast.error("Upload failed");
-        return;
+        return null;
       }
 
-      onChange(signed.data.publicUrl);
       onUpload?.({ path: signed.data.path, url: signed.data.publicUrl });
-      toast.success("Image uploaded");
+      return signed.data.publicUrl;
     } catch {
       toast.error("Upload failed");
-    } finally {
-      setUploading(false);
+      return null;
     }
+  }
+
+  async function handleFiles(files: File[]) {
+    const limit = maxFiles ?? (multiple ? files.length : 1);
+    const selected = files.slice(0, Math.max(limit, 0));
+    if (selected.length === 0) return;
+
+    setUploading(true);
+    const urls: string[] = [];
+    for (const file of selected) {
+      const url = await uploadFile(file);
+      if (url) urls.push(url);
+    }
+    setUploading(false);
+    if (urls.length === 0) return;
+
+    if (multiple && onChangeMany) {
+      onChangeMany(urls);
+    } else {
+      onChange(urls[0]);
+    }
+    toast.success(
+      urls.length === 1 ? "Image uploaded" : `${urls.length} images uploaded`,
+    );
   }
 
   const open = () => inputRef.current?.click();
@@ -189,10 +219,11 @@ export function ImageUpload({
         ref={inputRef}
         type="file"
         accept={accept}
+        multiple={multiple}
         className="hidden"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void handleFile(file);
+          const files = Array.from(e.target.files ?? []);
+          if (files.length > 0) void handleFiles(files);
           e.target.value = "";
         }}
       />

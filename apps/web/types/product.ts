@@ -60,8 +60,8 @@ export interface ProductSummary {
 /** Full public spec page. */
 export interface ProductDetail extends ProductSummary {
   family: ProductSpecFamily;
-  /** The staff-uploaded image (raw); empty when the model image is used. */
-  specImage: string | null;
+  /** Staff-uploaded gallery images in display order; empty falls back. */
+  images: string[];
   specGroups: ProductSpecGroup[];
   /** Powertrain tag for vehicle families; null elsewhere or when unset. */
   engineType: string | null;

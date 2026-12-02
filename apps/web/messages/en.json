@@ -537,7 +537,10 @@
     "reference": "Reference",
     "referenceSource": "Source",
     "activeAds": "Active ads for this model",
-    "noActiveAds": "No active ads for this model right now."
+    "noActiveAds": "No active ads for this model right now.",
+    "onThisPage": "On this page",
+    "updated": "Updated",
+    "viewSource": "View source"
   },
   "Category": {
     "notFound": "Category not found"

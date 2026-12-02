@@ -24,11 +24,13 @@ export class CreateProductDto {
   @IsIn([...PRODUCT_SPEC_FAMILIES])
   family: ProductSpecFamily;
 
-  /** Storage public URL from the staff-only `product` sign scope. */
+  /** Up to five Storage public URLs; the first is the cover. */
   @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  image?: string;
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  images?: string[];
 
   @IsArray()
   @ArrayMinSize(1)
