@@ -272,6 +272,20 @@ export class OtpSmsSender {
     }
 
     await this.record(phone, purpose, 'failed', { result, code });
+    const reply = this.scrub(result.providerReply, code);
+    const reason = reply
+      ? reply
+          .split(phone)
+          .join('[redacted]')
+          .split(to)
+          .join('[redacted]')
+          .slice(0, 200)
+      : '';
+    this.logger.warn(
+      `OTP SMS rejected (${purpose}, provider status ${
+        result.providerStatus ?? 'unknown'
+      })${reason ? `: ${reason}` : ''}`,
+    );
     await abandon();
     return {
       status: result.outcome === 'failed' ? 'provider_rejected' : 'unavailable',

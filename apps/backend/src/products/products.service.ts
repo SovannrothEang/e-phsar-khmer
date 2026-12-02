@@ -57,8 +57,8 @@ export interface PublicProductSummary extends ProductRef {
 /** Full public spec page. */
 export interface PublicProduct extends PublicProductSummary {
   family: ProductSpecFamily;
-  /** The staff-uploaded image (raw); empty when the model image is used. */
-  specImage: string | null;
+  /** Staff-uploaded gallery images in display order; empty falls back. */
+  images: string[];
   specGroups: ProductSpecGroup[];
   /** Powertrain tag for vehicle families; null elsewhere or when unset. */
   engineType: string | null;
@@ -80,9 +80,11 @@ const detailFields = {
   brandName: brands.name,
   modelSlug: models.slug,
   modelName: models.name,
-  // The product page's own image wins; the model image is the fallback.
-  image: sql<string | null>`coalesce(${productSpecs.image}, ${models.image})`,
-  specImage: productSpecs.image,
+  // The first gallery image is the cover; the model image is the fallback.
+  image: sql<
+    string | null
+  >`coalesce(${productSpecs.images}->>0, ${models.image})`,
+  images: productSpecs.images,
   specGroups: productSpecs.specGroups,
   engineType: productSpecs.engineType,
   referenceUrl: productSpecs.referenceUrl,
@@ -136,7 +138,7 @@ export class ProductsService {
         modelName: models.name,
         image: sql<
           string | null
-        >`coalesce(${productSpecs.image}, ${models.image})`,
+        >`coalesce(${productSpecs.images}->>0, ${models.image})`,
       })
       .from(productSpecs)
       .innerJoin(models, eq(models.id, productSpecs.modelId))
@@ -178,6 +180,7 @@ export class ProductsService {
   }
 
   async createAdmin(dto: CreateProductDto): Promise<AdminProduct> {
+    const images = this.normalizeImages(dto.images);
     const template = getProductSpecTemplate(dto.family);
     const specGroups = this.normalizeGroups(dto.specGroups);
     this.assertTemplateGroups(template, specGroups, []);
@@ -191,7 +194,7 @@ export class ProductsService {
         .values({
           modelId: dto.modelId,
           family: dto.family,
-          image: dto.image?.trim() || null,
+          images,
           specGroups,
           engineType,
           referenceUrl: dto.referenceUrl?.trim() || null,
@@ -205,6 +208,8 @@ export class ProductsService {
   }
 
   async updateAdmin(id: string, dto: UpdateProductDto): Promise<AdminProduct> {
+    const images =
+      dto.images !== undefined ? this.normalizeImages(dto.images) : undefined;
     const [existing] = await this.db
       .select({
         id: productSpecs.id,
@@ -226,8 +231,8 @@ export class ProductsService {
       );
       patch.specGroups = specGroups;
     }
-    if (dto.image !== undefined) {
-      patch.image = dto.image.trim() || null;
+    if (images !== undefined) {
+      patch.images = images;
     }
     if (dto.engineType !== undefined) {
       patch.engineType = await this.resolveEngineType(
@@ -361,6 +366,22 @@ export class ProductsService {
       .limit(1);
     if (!row) throw new NotFoundException('Product spec not found');
     return row;
+  }
+
+  /**
+   * Trim, drop blanks and duplicates, and enforce the five-image cap before
+   * the row write. The column check is the last line of defence; this gives
+   * the admin a useful error instead of a raw constraint violation.
+   */
+  private normalizeImages(images: string[] | undefined): string[] {
+    const normalized = (images ?? [])
+      .map((image) => image.trim())
+      .filter((image) => image.length > 0);
+    const unique = [...new Set(normalized)];
+    if (unique.length > 5) {
+      throw new BadRequestException('A product spec can have at most 5 images');
+    }
+    return unique;
   }
 
   private normalizeGroups(groups: ProductSpecGroup[]): ProductSpecGroup[] {

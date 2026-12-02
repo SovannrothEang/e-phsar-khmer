@@ -3,8 +3,12 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { GridCardPost } from "@/components/ads/GridCardPost";
-import { ProductSpecGroups } from "@/components/product/ProductSpecGroups";
+import {
+  ProductSpecGroups,
+  specGroupAnchor,
+} from "@/components/product/ProductSpecGroups";
 import { ProductSpecHeader } from "@/components/product/ProductSpecHeader";
+import { ProductSpecNav } from "@/components/product/ProductSpecNav";
 import { ProductSpecReference } from "@/components/product/ProductSpecReference";
 import { getListingsFeed, toCardPost } from "@/lib/api/categories";
 import { getProduct } from "@/lib/api/products";
@@ -53,6 +57,18 @@ export default async function ProductPage({
   );
   const posts = (feed?.items ?? []).map(toCardPost);
 
+  const updatedDate = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+  }).format(new Date(product.updatedAt));
+  const sourceUrl =
+    product.referenceUrl && /^https?:\/\//i.test(product.referenceUrl)
+      ? product.referenceUrl
+      : null;
+  const specNavItems = product.specGroups.map((group) => ({
+    id: specGroupAnchor(group.title),
+    title: group.title,
+  }));
+
   return (
     <main className="product-type min-h-screen bg-muted pb-10">
       <div className="px-4 py-4">
@@ -66,23 +82,40 @@ export default async function ProductPage({
       </div>
 
       <div className="mx-auto w-full max-w-7xl space-y-4 px-4 xl:px-0">
-        <ProductSpecHeader
-          product={product}
-          trustedBadge={t("trustedBadge")}
-          trustedNote={t("trustedNote")}
-        />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+            <ProductSpecHeader
+              product={product}
+              trustedBadge={t("trustedBadge")}
+              trustedNote={t("trustedNote")}
+            />
 
-        <section className="rounded-sm border border-border bg-card p-6">
-          <h2 className="type-section-title text-foreground">
-            {t("specifications")}
-          </h2>
-          <ProductSpecGroups groups={product.specGroups} />
-          <ProductSpecReference
-            referenceUrl={product.referenceUrl}
-            label={t("reference")}
-            sourceLabel={t("referenceSource")}
-          />
-        </section>
+            <section className="rounded-sm border border-border bg-card p-6">
+              <h2 className="type-section-title text-foreground">
+                {t("specifications")}
+              </h2>
+              <ProductSpecGroups groups={product.specGroups} />
+              <ProductSpecReference
+                referenceUrl={product.referenceUrl}
+                label={t("reference")}
+                sourceLabel={t("referenceSource")}
+              />
+            </section>
+          </div>
+
+          <aside className="hidden lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:block">
+            <ProductSpecNav
+              items={specNavItems}
+              updatedAt={updatedDate}
+              sourceUrl={sourceUrl}
+              labels={{
+                onThisPage: t("onThisPage"),
+                updated: t("updated"),
+                viewSource: t("viewSource"),
+              }}
+            />
+          </aside>
+        </div>
 
         <section className="rounded-sm border border-border bg-card p-4">
           <h2 className="type-section-title text-foreground">

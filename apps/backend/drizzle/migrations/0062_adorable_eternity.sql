@@ -1,0 +1,1 @@
+ALTER TABLE "product_specs" DROP COLUMN IF EXISTS "image";

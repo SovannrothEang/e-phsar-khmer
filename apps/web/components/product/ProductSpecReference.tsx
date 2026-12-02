@@ -24,9 +24,9 @@ export function ProductSpecReference({
         {label}
       </h3>
       <dl className="mt-2 divide-y divide-border">
-        <div className="grid grid-cols-[minmax(120px,40%)_1fr] gap-4 py-2.5">
+        <div className="grid grid-cols-2 items-baseline gap-4 py-2.5">
           <dt className="type-body-sm text-muted-foreground">{sourceLabel}</dt>
-          <dd className="type-body break-all text-foreground">
+          <dd className="type-body break-all text-right text-foreground">
             <a
               href={referenceUrl}
               target="_blank"

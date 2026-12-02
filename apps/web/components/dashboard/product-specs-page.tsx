@@ -500,6 +500,74 @@ function ReferenceField({
   );
 }
 
+function ProductImagesField({
+  images,
+  onChange,
+}: {
+  images: string[];
+  onChange: (images: string[]) => void;
+}) {
+  const replaceAt = (index: number, url: string) => {
+    if (!url) {
+      onChange(images.filter((_, i) => i !== index));
+      return;
+    }
+    onChange(images.map((value, i) => (i === index ? url : value)));
+  };
+
+  const append = (url: string) => {
+    if (!url || images.includes(url) || images.length >= 5) return;
+    onChange([...images, url]);
+  };
+
+  const appendMany = (urls: string[]) => {
+    const next = [...images];
+    for (const url of urls) {
+      if (url && !next.includes(url) && next.length < 5) next.push(url);
+    }
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-3">
+        {images.map((url, index) => (
+          <div key={`${url}-${index}`} className="space-y-1">
+            <ImageUpload
+              scope="product"
+              value={url}
+              onChange={(next) => replaceAt(index, next)}
+              label={index === 0 ? "Cover image" : `Image ${index + 1}`}
+              previewClassName="h-28 w-28"
+              imageFit="contain"
+            />
+            <p className="type-meta text-center text-muted-foreground">
+              {index === 0 ? "Cover" : `Image ${index + 1}`}
+            </p>
+          </div>
+        ))}
+        {images.length < 5 ? (
+          <ImageUpload
+            scope="product"
+            value=""
+            multiple
+            maxFiles={5 - images.length}
+            onChange={append}
+            onChangeMany={appendMany}
+            label={images.length === 0 ? "Upload cover" : "Add images"}
+            previewClassName="h-28 w-28"
+            imageFit="contain"
+          />
+        ) : null}
+      </div>
+      <p className="type-meta text-muted-foreground">
+        Up to 5 images. Select several at once or add them one by one; the first
+        image is the cover. Falls back to the model image when empty.
+      </p>
+    </div>
+  );
+}
+
 function CreateProductForm({
   family,
   brands,
@@ -523,7 +591,7 @@ function CreateProductForm({
   const [modelId, setModelId] = useState("");
   const [engineType, setEngineType] = useState("");
   const [referenceUrl, setReferenceUrl] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [values, setValues] = useState<SpecValues>({});
   const [groups, setGroups] = useState<ProductSpecGroup[]>([emptyGroup()]);
   const [saving, setSaving] = useState(false);
@@ -567,7 +635,7 @@ function CreateProductForm({
     const res = await createProduct({
       modelId,
       family,
-      image: imageUrl,
+      images,
       specGroups,
       engineType,
       referenceUrl,
@@ -648,18 +716,8 @@ function CreateProductForm({
       ) : null}
 
       <div className="grid gap-2">
-        <label className="type-body-sm font-medium">Product image</label>
-        <ImageUpload
-          scope="product"
-          value={imageUrl}
-          onChange={setImageUrl}
-          label="Product image"
-          previewClassName="h-40 w-64"
-          imageFit="contain"
-        />
-        <p className="type-meta text-muted-foreground">
-          Falls back to the model image when empty.
-        </p>
+        <label className="type-body-sm font-medium">Product images</label>
+        <ProductImagesField images={images} onChange={setImages} />
       </div>
 
       <div className="space-y-2">
@@ -729,7 +787,7 @@ function EditProductForm({
   );
   const [engineType, setEngineType] = useState(product.engineType ?? "");
   const [referenceUrl, setReferenceUrl] = useState(product.referenceUrl ?? "");
-  const [imageUrl, setImageUrl] = useState(product.specImage ?? "");
+  const [images, setImages] = useState<string[]>(product.images ?? []);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -753,7 +811,7 @@ function EditProductForm({
     setSaving(true);
     const res = await updateProduct(product.id, {
       specGroups,
-      image: imageUrl,
+      images,
       engineType,
       referenceUrl,
     });
@@ -786,18 +844,8 @@ function EditProductForm({
       ) : null}
 
       <div className="grid gap-2">
-        <label className="type-body-sm font-medium">Product image</label>
-        <ImageUpload
-          scope="product"
-          value={imageUrl}
-          onChange={setImageUrl}
-          label="Product image"
-          previewClassName="h-40 w-64"
-          imageFit="contain"
-        />
-        <p className="type-meta text-muted-foreground">
-          Falls back to the model image when empty.
-        </p>
+        <label className="type-body-sm font-medium">Product images</label>
+        <ProductImagesField images={images} onChange={setImages} />
       </div>
 
       {template.mode === "freeform" ? (
