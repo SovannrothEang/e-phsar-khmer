@@ -46,9 +46,15 @@ const baseEnvSchema = z.object({
   // queries, where requests start queueing for a free pool connection.
   //
   // Optional so the default can follow APP_ROLE (api 5, worker 15, all 20 —
-  // see `config/configuration.ts`). Never above 20: every instance's pool is
-  // counted against the same Supabase project connection limit.
-  DATABASE_POOL_MAX: z.coerce.number().int().positive().max(20).optional(),
+  // see `config/configuration.ts`). A blank `.env` line is the documented way
+  // to ask for that default, so it must read as unset rather than coerce to 0.
+  // Never above 20: every instance's pool is counted against the same Supabase
+  // project connection limit.
+  DATABASE_POOL_MAX: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.coerce.number().int().positive().max(20).optional(),
+  ),
   // Connection lifecycle. `idle_timeout` is what returns a connection to the
   // pooler while an instance sits idle; without it a scaled-to-zero deploy
   // holds its slots for as long as the process lives.

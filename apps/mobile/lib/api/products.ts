@@ -33,7 +33,8 @@ export interface ProductSpecDetail {
   modelName: string;
   family: ProductSpecFamily;
   image: string | null;
-  specImage: string | null;
+  /** Staff-uploaded gallery images in display order; empty falls back. */
+  images: string[];
   specGroups: ProductSpecGroup[];
   /** Powertrain tag for vehicle families; null elsewhere or when unset. */
   engineType: string | null;

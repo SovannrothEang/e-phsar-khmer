@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+  check,
   jsonb,
   pgEnum,
   pgTable,
@@ -57,9 +59,9 @@ export const productSpecs = pgTable(
       .references(() => models.id, { onDelete: 'cascade' }),
     // Which family template the page was built from; pinned at create.
     family: productSpecFamilyEnum('family').notNull(),
-    // Staff-uploaded product image (Storage public URL). Null falls back to
-    // the model's own image.
-    image: varchar('image', { length: 500 }),
+    // Staff-uploaded product images (Storage public URLs), in display order.
+    // The first is the cover; an empty list falls back to the model's image.
+    images: jsonb('images').$type<string[]>().default([]).notNull(),
     specGroups: jsonb('spec_groups')
       .$type<ProductSpecGroup[]>()
       .default([])
@@ -80,7 +82,13 @@ export const productSpecs = pgTable(
       .notNull()
       .$onUpdate(() => new Date()),
   },
-  (t) => [uniqueIndex('product_specs_model_id_uq').on(t.modelId)],
+  (t) => [
+    uniqueIndex('product_specs_model_id_uq').on(t.modelId),
+    check(
+      'product_specs_images_max',
+      sql`jsonb_array_length(${t.images}) <= 5`,
+    ),
+  ],
 );
 
 export type ProductSpecRow = typeof productSpecs.$inferSelect;

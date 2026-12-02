@@ -25,11 +25,13 @@ export class UpdateProductDto {
   @Type(() => ProductSpecGroupDto)
   specGroups?: ProductSpecGroupDto[];
 
-  /** Empty string clears the image and re-falls back to the model image. */
+  /** Up to five Storage public URLs; an empty array clears the gallery. */
   @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  image?: string;
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  images?: string[];
 
   /** Null clears the engine-type tag. */
   @IsOptional()

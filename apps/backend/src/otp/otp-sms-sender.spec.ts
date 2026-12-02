@@ -220,6 +220,12 @@ describe('OtpSmsSender', () => {
       providerStatus: 400,
     });
     expect(JSON.stringify(inserted)).not.toContain(CODE);
+    const warning =
+      logs.find((line) => line.includes('OTP SMS rejected')) ?? '';
+    expect(warning).toContain('400');
+    expect(warning).toContain('Invalid Sender');
+    expect(warning).not.toContain(CODE);
+    expect(warning).not.toContain(PHONE);
     // slot released: an immediate retry is not on cooldown
     send.mockResolvedValue({ outcome: 'sent', providerStatus: 200 });
     expect((await sender.issueAndSend(PHONE, 'register')).status).toBe('sent');

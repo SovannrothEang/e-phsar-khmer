@@ -63,6 +63,7 @@ const summaryRow = {
 
 const detailRow = {
   ...summaryRow,
+  images: [],
   specGroups: [{ title: 'Display', rows: [{ label: 'Size', value: '6.1"' }] }],
   engineType: null,
   referenceUrl: null,
@@ -253,7 +254,7 @@ describe('ProductsService admin writes', () => {
     expect(values).toHaveBeenCalledWith({
       modelId: 'm1',
       family: 'phone',
-      image: null,
+      images: [],
       specGroups: [
         { title: 'Display', rows: [{ label: 'Size', value: '6.1"' }] },
       ],
@@ -637,7 +638,7 @@ describe('ProductsService images', () => {
   const imageUrl =
     'https://example.supabase.co/storage/v1/object/public/product-images/product/a.png';
 
-  it('stores a product image URL on create', async () => {
+  it('stores gallery image URLs on create', async () => {
     const db = makeDb();
     const service = makeService(db);
     const values = jest.fn(() => ({
@@ -651,18 +652,61 @@ describe('ProductsService images', () => {
     await service.createAdmin({
       modelId: 'm1',
       family: 'car',
-      image: imageUrl,
+      images: [imageUrl],
       specGroups: [
         { title: 'Engine', rows: [{ label: 'Displacement', value: '1.3L' }] },
       ],
     });
 
     expect(values).toHaveBeenCalledWith(
-      expect.objectContaining({ image: imageUrl }),
+      expect.objectContaining({ images: [imageUrl] }),
     );
   });
 
-  it('clears the image when an empty string is sent', async () => {
+  it('trims, drops blanks and dedupes gallery images', async () => {
+    const db = makeDb();
+    const service = makeService(db);
+    const values = jest.fn(() => ({
+      returning: jest.fn().mockResolvedValue([{ id: 'spec-1' }]),
+    }));
+    db.insert.mockReturnValue({ values });
+    db.select
+      .mockReturnValueOnce(selectChain([{ modelId: 'm1' }]).chain)
+      .mockReturnValueOnce(selectChain([detailRow]).chain);
+
+    await service.createAdmin({
+      modelId: 'm1',
+      family: 'car',
+      images: [`  ${imageUrl}  `, '', imageUrl, `${imageUrl}-2`],
+      specGroups: [
+        { title: 'Engine', rows: [{ label: 'Displacement', value: '1.3L' }] },
+      ],
+    });
+
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({ images: [imageUrl, `${imageUrl}-2`] }),
+    );
+  });
+
+  it('rejects more than five gallery images before touching the DB', async () => {
+    const db = makeDb();
+    const service = makeService(db);
+
+    await expect(
+      service.createAdmin({
+        modelId: 'm1',
+        family: 'car',
+        images: Array.from({ length: 6 }, (_, i) => `${imageUrl}-${i}`),
+        specGroups: [
+          { title: 'Engine', rows: [{ label: 'Displacement', value: '1.3L' }] },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.select).not.toHaveBeenCalled();
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it('clears the gallery when an empty array is sent', async () => {
     const db = makeDb();
     const service = makeService(db);
     db.select
@@ -673,8 +717,8 @@ describe('ProductsService images', () => {
     const set = jest.fn(() => ({ where: jest.fn() }));
     db.update.mockReturnValue({ set });
 
-    await service.updateAdmin('p1', { image: '' });
+    await service.updateAdmin('p1', { images: [] });
 
-    expect(set).toHaveBeenCalledWith(expect.objectContaining({ image: null }));
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ images: [] }));
   });
 });

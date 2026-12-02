@@ -113,6 +113,7 @@ pnpm --filter phsarkhmer lint
 
 - **`sharp` fails during install on Linux** — run `SHARP_IGNORE_GLOBAL_LIBVIPS=1 pnpm install`.
 - **Backend crashes on boot** — check Node is 22.12 or newer. Older Node cannot load some dependencies.
+- **Redis step fails with `permission denied ... docker.sock`** — your user is not in the `docker` group. Run `sudo usermod -aG docker "$USER"` and log back in, or install Redis natively (on Arch: `sudo pacman -S redis && sudo systemctl enable --now redis`) and skip the Docker command.
 - **Chat messages never arrive** — `NEXT_PUBLIC_WS_URL` in the web env must use the same host as `API_URL`.
 - **Uploads fail with 415 or 413** — a Supabase storage bucket setting; ask the team.
 - **Native modules are missing after install** — you are probably on pnpm 10; use 9.0.0.

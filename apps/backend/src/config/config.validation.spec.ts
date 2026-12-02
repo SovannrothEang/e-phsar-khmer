@@ -223,4 +223,11 @@ describe('DATABASE_POOL_MAX', () => {
       validate({ ...requiredEnvironment }).DATABASE_POOL_MAX,
     ).toBeUndefined();
   });
+
+  it('treats the blank line the example ships as unset, not as zero', () => {
+    expect(
+      validate({ ...requiredEnvironment, DATABASE_POOL_MAX: '   ' })
+        .DATABASE_POOL_MAX,
+    ).toBeUndefined();
+  });
 });
