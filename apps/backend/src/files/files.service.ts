@@ -62,7 +62,9 @@ export class FilesService {
 
   /** The bucket a stored object path belongs to. */
   bucketForPath(path: string): string {
-    return path.startsWith('listing/') ? this.originalBucket : this.defaultBucket;
+    return path.startsWith('listing/')
+      ? this.originalBucket
+      : this.defaultBucket;
   }
 
   /**
