@@ -158,7 +158,7 @@ describe('ListingPhotosService.process idempotency', () => {
     const files = {
       originalSize: jest.fn().mockResolvedValue(original.length),
       downloadOriginal: jest.fn().mockResolvedValue({ data: original }),
-      uploadDerivative: jest.fn(async (path: string) => ({
+      uploadDerivative: jest.fn((path: string) => ({
         url: `https://cdn/${path}`,
         path,
       })),
@@ -180,7 +180,9 @@ describe('ListingPhotosService.process idempotency', () => {
     expect(set).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'ready', path: paths[2] }),
     );
-    expect(files.removeByPublicUrl.mock.calls.map(([url]) => url)).toEqual([
+    expect(
+      files.removeByPublicUrl.mock.calls.map(([url]: [string]) => url),
+    ).toEqual([
       'https://cdn/old-card.webp',
       'https://cdn/old-mobile.webp',
       'https://cdn/old-detail.webp',
