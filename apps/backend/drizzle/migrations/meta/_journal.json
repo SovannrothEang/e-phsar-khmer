@@ -449,6 +449,13 @@
       "when": 1796272177037,
       "tag": "0063_wealthy_wiccan",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796272258117,
+      "tag": "0064_fearless_kronos",
+      "breakpoints": true
     }
   ]
 }
