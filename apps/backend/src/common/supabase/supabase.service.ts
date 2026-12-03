@@ -166,15 +166,28 @@ export class SupabaseService {
     };
   }
 
+  /**
+   * The object's bytes. Used by the listing-photo worker, which must inspect
+   * the real content of a private staging original before deriving anything
+   * from it. `data: null` when the object is missing.
+   */
+  async downloadObject(
+    bucket: string,
+    path: string,
+  ): Promise<{ data: Buffer | null; error: unknown }> {
+    const { data, error } = await this.adminClient.storage
+      .from(bucket)
+      .download(path);
+    if (error || !data) return { data: null, error };
+    return { data: Buffer.from(await data.arrayBuffer()), error: null };
+  }
+
   /** Object metadata (size in bytes); `data: null` when the object is missing. */
   async objectInfo(
     bucket: string,
     path: string,
   ): Promise<{ data: { size?: number } | null; error: unknown }> {
-    return this.adminClient.storage.from(bucket).info(path) as Promise<{
-      data: { size?: number } | null;
-      error: unknown;
-    }>;
+    return this.adminClient.storage.from(bucket).info(path);
   }
 
   async removeObjects(

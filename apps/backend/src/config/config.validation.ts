@@ -11,6 +11,19 @@ const baseEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   SUPABASE_JWT_SECRET: z.string().optional(),
   SUPABASE_STORAGE_BUCKET: z.string().default('listings'),
+  // Private bucket for listing photo originals. The watermark worker reads
+  // from here; the owner gets short-lived signed URLs, and the public never
+  // sees this bucket. Create it with public off and a size cap of at least
+  // the upload limit the post forms enforce.
+  SUPABASE_ORIGINAL_BUCKET: z.string().default('listing-originals'),
+  // The canonical public site origin used in the listing watermark. The
+  // watermark text is `<host>/<username>` (no scheme, no @handle), so this
+  // value also defines the profile URL users can type in.
+  PUBLIC_SITE_URL: z
+    .string()
+    .url()
+    .default('https://phsarkhmer.com')
+    .transform((value) => value.replace(/\/+$/, '')),
   // Private bucket for E2E chat attachments (ciphertext only). Create it in
   // the Supabase dashboard with public off, a 25 MB file size limit and
   // allowed MIME type application/octet-stream.

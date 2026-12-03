@@ -16,7 +16,7 @@ import LocationPicker, {
   type PlaceSelection,
 } from "@/components/post/LocationPicker";
 import type { MapCoords } from "@/components/post/location-map.constants";
-import { signUploadUser } from "@/actions/files";
+import { deleteUploadedUser, signUploadUser } from "@/actions/files";
 import {
   createListing,
   updateListing,
@@ -320,11 +320,14 @@ export default function ListingPostForm({
   const [configLoading, setConfigLoading] = useState(true);
 
   const [files, setFiles] = useState<File[]>([]);
-  const [photos, setPhotos] = useState<{ url: string; path: string }[]>([]);
+  // New uploads carry only their private staging path; the worker creates
+  // every public derivative, and the local object URL is the preview.
+  const [photos, setPhotos] = useState<{ path: string }[]>([]);
   // Photos already on the listing (edit mode). Kept apart from `photos`,
-  // which only holds files uploaded in this session.
+  // which only holds files uploaded in this session. `url` is the owner's
+  // clean signed original or, for a legacy row, its public URL.
   const [serverPhotos, setServerPhotos] = useState<
-    { url: string; path: string }[]
+    { id: string; url: string; path: string }[]
   >(initialValues?.photos ?? []);
 
   const [brandId, setBrandId] = useState("");
@@ -940,14 +943,21 @@ export default function ListingPostForm({
         serverPhotos.length !== initialPhotos.current.length ||
         serverPhotos.some(
           (p, i) =>
-            p.url !== initialPhotos.current[i]?.url ||
+            p.id !== initialPhotos.current[i]?.id ||
             p.path !== initialPhotos.current[i]?.path,
         );
       if (photosDirty) {
-        payload.photos = [...serverPhotos, ...photos].map((p, sort) => ({
-          ...p,
-          sort,
-        }));
+        payload.photos = [
+          ...serverPhotos.map((p, sort) => ({
+            id: p.id,
+            path: p.path,
+            sort,
+          })),
+          ...photos.map((p, i) => ({
+            path: p.path,
+            sort: serverPhotos.length + i,
+          })),
+        ];
       }
 
       setSubmitting(true);
@@ -996,7 +1006,7 @@ export default function ListingPostForm({
       payload.discountType = discountType;
     }
     if (photos.length > 0) {
-      payload.photos = photos.map((p, sort) => ({ ...p, sort }));
+      payload.photos = photos.map((p, sort) => ({ path: p.path, sort }));
     }
     if (has("productSpec") && productModelId) {
       payload.productModelId = productModelId;
@@ -1132,13 +1142,19 @@ export default function ListingPostForm({
         images={files}
         onChange={setFiles}
         signFn={signUploadUser}
-        onSigned={(p) => setPhotos((prev) => [...prev, p])}
-        onSignedRemoved={(p) =>
-          setPhotos((prev) => prev.filter((x) => x.path !== p.path))
-        }
+        listingOriginal
+        onSigned={(p) => setPhotos((prev) => [...prev, { path: p.path }])}
+        onSignedRemoved={(p) => {
+          setPhotos((prev) => prev.filter((x) => x.path !== p.path));
+          // The staging object lives in the private originals bucket, so the
+          // same user-session cleanup action must run with the listing path.
+          void deleteUploadedUser([p.path]);
+        }}
         existing={serverPhotos}
-        onRemoveExisting={(url) =>
-          setServerPhotos((prev) => prev.filter((p) => p.url !== url))
+        onRemoveExisting={(photo) =>
+          setServerPhotos((prev) =>
+            prev.filter((p) => (p.id ?? p.url) !== (photo.id ?? photo.url)),
+          )
         }
         title={labelFor("photos", "Photos")}
         max={config.photoMax}

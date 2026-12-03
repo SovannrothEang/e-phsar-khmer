@@ -82,12 +82,15 @@ function toPostView(l: BackendListing): Post {
     l.discountType !== null &&
     l.discountValue !== null &&
     Number(l.discountValue) > 0;
+  const images = l.photos
+    .map((p) => p.originalUrl ?? p.url)
+    .filter((url): url is string => !!url);
   return {
     postId: l.id,
     userId: l.userId,
     title: l.title,
-    images: l.photos.map((p) => p.url),
-    imageCount: l.photos.length,
+    images,
+    imageCount: images.length,
     // The listing price is the ORIGINAL; the discount applies on top — the
     // bold price is the final, the strikethrough is the original.
     price:
@@ -118,7 +121,11 @@ function toListingContext(l: BackendListing): ListingContext {
     price: l.price,
     currency: l.currency ?? "USD",
     status: isListingStatus(l.status) ? l.status : "active",
-    thumbnailUrl: l.photos[0]?.url ?? null,
+    thumbnailUrl:
+      l.photos[0]?.originalUrl ??
+      l.photos[0]?.cardUrl ??
+      l.photos[0]?.url ??
+      null,
   };
 }
 
@@ -329,44 +336,45 @@ export default function PostDetail({
                       })}
                     </div>
                   </div>
-                  {product && (
-                    <div className="mt-3">
-                      <Link
-                        href={{
-                          pathname: "/product/[brand]/[model]",
-                          params: {
-                            brand: product.brandSlug,
-                            model: product.modelSlug,
-                          },
-                        }}
-                        onClick={(event) => {
-                          if (!inlineSpecs || !isPlainLeftClick(event)) return;
-                          const target = document.getElementById(
-                            PRODUCT_SPECS_SECTION_ID,
-                          );
-                          if (!target) return;
-                          event.preventDefault();
-                          target.scrollIntoView({
-                            behavior: window.matchMedia(
-                              "(prefers-reduced-motion: reduce)",
-                            ).matches
-                              ? "auto"
-                              : "smooth",
-                            block: "start",
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 rounded-sm border border-sky-100 bg-blue-50 px-2 py-1 type-body-sm text-[#00a0e9] hover:underline"
-                      >
-                        {t("Post.viewFullSpecs")}
-                      </Link>
-                    </div>
-                  )}
-                  {post.freeDelivery && (
-                    <div className="mt-3">
-                      <span className="inline-flex items-center px-2 py-0.5 bg-blue-50 text-[#00a0e9] type-button-sm rounded-sm border border-blue-100">
-                        <Truck className="w-3.5 h-3.5 mr-1" />{" "}
-                        {t("Common.freeDelivery")}
-                      </span>
+                  {(product || post.freeDelivery) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {post.freeDelivery && (
+                        <span className="inline-flex items-center px-2 py-0.5 bg-blue-50 text-[#00a0e9] type-button-sm rounded-sm border border-blue-100">
+                          <Truck className="w-3.5 h-3.5 mr-1" />{" "}
+                          {t("Common.freeDelivery")}
+                        </span>
+                      )}
+                      {product && (
+                        <Link
+                          href={{
+                            pathname: "/product/[brand]/[model]",
+                            params: {
+                              brand: product.brandSlug,
+                              model: product.modelSlug,
+                            },
+                          }}
+                          onClick={(event) => {
+                            if (!inlineSpecs || !isPlainLeftClick(event))
+                              return;
+                            const target = document.getElementById(
+                              PRODUCT_SPECS_SECTION_ID,
+                            );
+                            if (!target) return;
+                            event.preventDefault();
+                            target.scrollIntoView({
+                              behavior: window.matchMedia(
+                                "(prefers-reduced-motion: reduce)",
+                              ).matches
+                                ? "auto"
+                                : "smooth",
+                              block: "start",
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-sm border border-sky-100 bg-blue-50 px-2 py-1 type-body-sm text-[#00a0e9] hover:underline ml-auto"
+                        >
+                          {t("Post.viewFullSpecs")}
+                        </Link>
+                      )}
                     </div>
                   )}
                   <div className="flex items-end justify-between gap-3 flex-wrap mt-3 pb-4">
@@ -397,7 +405,8 @@ export default function PostDetail({
                   </div>
                 </div>
               </div>
-              <hr className="border" />
+            </div>
+            <div className="bg-card border rounded-sm">
               {/* Description */}
               <div className="p-4">
                 <h2 className="type-section-title text-foreground mb-4">
@@ -475,7 +484,7 @@ export default function PostDetail({
           </div>
           {/* Sidebar */}
           <aside className="w-full md:w-[400px] shrink-0">
-            <div className="sticky top-20 space-y-2">
+            <div className="sticky top-20 space-y-4">
               <ProfileSidebar
                 userId={post.userId}
                 user={user}

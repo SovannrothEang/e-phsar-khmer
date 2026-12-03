@@ -353,10 +353,9 @@ function DynamicForm({
   onBack: () => void;
 }) {
   const [images, setImages] = useState<File[]>([]);
-  // Parallel store of Supabase public URLs as photos finish uploading. Consumed
-  // by the listing submit (still TODO); kept here so the upload mechanism is
-  // fully wired today.
-  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  // Private staging paths as photos finish uploading. Consumed by the listing
+  // submit (still TODO); kept here so the upload mechanism is fully wired.
+  const [imagePaths, setImagePaths] = useState<string[]>([]);
   const [form, setForm] = useState<FormData>({});
 
   const isJob = !!sub.salary;
@@ -365,7 +364,7 @@ function DynamicForm({
   // /listings). Photos are already uploaded to Supabase; stage their public
   // URLs here so the wiring is ready when the submit lands.
   const handleSubmit = () => {
-    const photos = imageUrls.map((url, sort) => ({ url, path: url, sort }));
+    const photos = imagePaths.map((path, sort) => ({ path, sort }));
     if (photos.length === 0) {
       toast.error("Add at least one photo");
       return;
@@ -392,7 +391,8 @@ function DynamicForm({
       <ImageUpload
         images={images}
         onChange={setImages}
-        onUploaded={(url) => setImageUrls((prev) => [...prev, url])}
+        listingOriginal
+        onSigned={(photo) => setImagePaths((prev) => [...prev, photo.path])}
       />
 
       {/* Post Details */}

@@ -325,7 +325,7 @@ export default function ListingSpecs({
   if (rows.every((r) => r.value === undefined)) return null;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 mb-5">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 mb-4">
       {rows.map((row) => (
         <div key={row.label}>
           <div className="type-body-sm text-muted-foreground">{row.label}</div>

@@ -39,7 +39,8 @@ export interface CreateListingPayload {
   discountValue?: number;
   discountType?: "percent" | "amount";
   condition?: "new" | "used";
-  photos?: { url: string; path: string; sort: number }[];
+  /** New photos only: private staging paths, never public URLs. */
+  photos?: { path: string; sort: number }[];
   attributes?: Record<string, unknown>;
   location?: string;
   address?: string;

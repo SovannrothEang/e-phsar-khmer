@@ -131,7 +131,11 @@ export class AdminListingsService {
     const cover = new Map<string, string>();
     if (rows.length) {
       const photos = await this.db
-        .select({ listingId: listingPhotos.listingId, url: listingPhotos.url })
+        .select({
+          listingId: listingPhotos.listingId,
+          url: listingPhotos.url,
+          cardUrl: listingPhotos.cardUrl,
+        })
         .from(listingPhotos)
         .where(
           inArray(
@@ -141,7 +145,9 @@ export class AdminListingsService {
         )
         .orderBy(listingPhotos.sort);
       for (const p of photos) {
-        if (!cover.has(p.listingId)) cover.set(p.listingId, p.url);
+        // Staff are non-owners: the public derivative only, never an original.
+        const url = p.cardUrl ?? p.url;
+        if (url && !cover.has(p.listingId)) cover.set(p.listingId, url);
       }
     }
 

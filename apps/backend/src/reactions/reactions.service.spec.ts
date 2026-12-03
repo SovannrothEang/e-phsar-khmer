@@ -199,7 +199,10 @@ describe('ReactionsService', () => {
       });
 
       expect(result.data).toHaveLength(1);
-      expect(result.data[0].photos).toEqual([photo]);
+      // The projection strips the private staging path and processing error.
+      expect(result.data[0].photos).toEqual([
+        { ...photo, originalPath: null, error: null },
+      ]);
       expect(result.meta).toMatchObject({
         hasMore: false,
         total: 1,

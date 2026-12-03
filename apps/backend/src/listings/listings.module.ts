@@ -13,6 +13,9 @@ import {
   ListingExpiryProcessor,
   ListingExpiryScheduler,
 } from './listing-expiry.processor';
+import { LISTING_PHOTOS_QUEUE } from './listing-photos.constants';
+import { ListingPhotosService } from './listing-photos.service';
+import { ListingPhotosProcessor } from './listing-photos.processor';
 import { backgroundProviders } from '../config/runtime-role';
 
 @Module({
@@ -27,15 +30,19 @@ import { backgroundProviders } from '../config/runtime-role';
     // Trusted product specs: ListingsService validates `productModelId` and
     // embeds the product ref on the detail read.
     ProductsModule,
-    BullModule.registerQueue({ name: LISTING_EXPIRY_QUEUE }),
+    BullModule.registerQueue(
+      { name: LISTING_EXPIRY_QUEUE },
+      { name: LISTING_PHOTOS_QUEUE },
+    ),
   ],
   controllers: [ListingsController],
   providers: [
     ListingsService,
     ListingExpiryService,
     ListingExpiryScheduler,
+    ListingPhotosService,
     // No BullMQ worker in the api role — see config/runtime-role.ts.
-    ...backgroundProviders([ListingExpiryProcessor]),
+    ...backgroundProviders([ListingExpiryProcessor, ListingPhotosProcessor]),
   ],
   exports: [ListingsService],
 })

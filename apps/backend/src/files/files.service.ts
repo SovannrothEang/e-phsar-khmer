@@ -44,6 +44,41 @@ export class FilesService {
     );
   }
 
+  private get originalBucket(): string {
+    return (
+      this.configService.get<string>('supabase.originalBucket') ??
+      'listing-originals'
+    );
+  }
+
+  /**
+   * The bucket an upload scope signs into. Only the listing scope is private:
+   * its bytes are the owner's clean original and must be processed into
+   * watermarked derivatives before anything public exists.
+   */
+  bucketForScope(scope: string): string {
+    return scope === 'listing' ? this.originalBucket : this.defaultBucket;
+  }
+
+  /** The bucket a stored object path belongs to. */
+  bucketForPath(path: string): string {
+    return path.startsWith('listing/') ? this.originalBucket : this.defaultBucket;
+  }
+
+  /**
+   * True when `path` is a listing staging original for `userId`
+   * (`listing/{userId}/…`). This is the only path shape the listing create/
+   * update DTO accepts for a new photo; anything else is a client-supplied
+   * public URL and is rejected.
+   */
+  isListingStagingPath(path: string, userId: string): boolean {
+    return (
+      typeof path === 'string' &&
+      !path.split('/').includes('..') &&
+      path.startsWith(`listing/${userId}/`)
+    );
+  }
+
   /**
    * True when `path` sits in one of `userId`'s own folders
    * (`listing/{id}/…`, `avatar/{id}/…`, `cover/{id}/…`, `chat/{id}/…`).
@@ -60,21 +95,6 @@ export class FilesService {
   publicUrlFor(path: string): string {
     return this.supabaseService.getPublicUrl(this.defaultBucket, path).data
       .publicUrl;
-  }
-
-  /**
-   * `removeByPublicUrl`, but only for objects inside `userId`'s own folders.
-   * Used wherever the URL came from a client payload: without it, a user could
-   * put someone else's photo URL into their own listing, drop it on the next
-   * edit, and have the server delete the victim's object for them.
-   */
-  async removeOwnedByPublicUrl(
-    publicUrl: string | null,
-    userId: string,
-  ): Promise<void> {
-    const path = publicUrl ? this.pathFromPublicUrl(publicUrl) : null;
-    if (!path || !this.isOwnedPath(path, userId)) return;
-    await this.remove(this.defaultBucket, [path]);
   }
 
   buildObjectPath(userId: string, scope: string, filename: string): string {
@@ -117,12 +137,17 @@ export class FilesService {
     );
     if (error || !data)
       throw new ForbiddenException('Failed to create signed upload URL');
-    const { data: pub } = this.supabaseService.getPublicUrl(bucket, path);
+    // A private bucket has no public URL. Returning '' makes it explicit to
+    // the client that it must persist the staging path, not a URL.
+    const publicUrl =
+      bucket === this.defaultBucket
+        ? this.supabaseService.getPublicUrl(bucket, path).data.publicUrl
+        : '';
     return {
       signedUrl: data.signedUrl,
       path,
       token: data.token,
-      publicUrl: pub.publicUrl,
+      publicUrl,
     };
   }
 
@@ -139,6 +164,92 @@ export class FilesService {
     if (error || !data)
       throw new ForbiddenException('Failed to create signed URL');
     return { url: data.signedUrl };
+  }
+
+  /**
+   * Short-lived signed URLs for private listing originals, keyed by object
+   * path. One storage round trip per owner page; a failure leaves the map
+   * empty so the owner falls back to the public derivative instead of the
+   * whole read failing.
+   */
+  async signedOriginalUrls(
+    paths: ReadonlyArray<string | null>,
+    expiresIn = 300,
+  ): Promise<Map<string, string>> {
+    const unique = [...new Set(paths.filter((p): p is string => !!p))];
+    if (unique.length === 0) return new Map();
+    const { data, error } = await this.supabaseService.createSignedUrls(
+      this.originalBucket,
+      unique,
+      expiresIn,
+    );
+    if (error || !data) {
+      this.logger.warn(
+        `Failed to sign ${unique.length} listing original(s): ${this.errorMessage(error)}`,
+      );
+      return new Map();
+    }
+    const signed = new Map<string, string>();
+    data.forEach((entry, index) => {
+      const path = entry.path ?? unique[index];
+      if (path && entry.signedUrl) signed.set(path, entry.signedUrl);
+    });
+    return signed;
+  }
+
+  /** Download a private staging original (the worker validates its bytes). */
+  async downloadOriginal(
+    path: string,
+  ): Promise<{ data: Buffer | null; error: unknown }> {
+    return this.supabaseService.downloadObject(this.originalBucket, path);
+  }
+
+  /** Object size in the private bucket, or null when it does not exist. */
+  async originalSize(path: string): Promise<number | null> {
+    const { data, error } = await this.supabaseService.objectInfo(
+      this.originalBucket,
+      path,
+    );
+    if (error || !data) return null;
+    return typeof data.size === 'number' ? data.size : null;
+  }
+
+  /** Write a generated derivative to the public bucket and return its URL. */
+  async uploadDerivative(
+    path: string,
+    buffer: Buffer,
+  ): Promise<{ url: string; path: string }> {
+    const { error } = await this.supabaseService.uploadObject(
+      this.defaultBucket,
+      path,
+      buffer,
+      'image/webp',
+    );
+    if (error) throw new ForbiddenException('Derivative upload failed');
+    return {
+      url: this.supabaseService.getPublicUrl(this.defaultBucket, path).data
+        .publicUrl,
+      path,
+    };
+  }
+
+  /**
+   * Delete every stored object a listing photo owns: the private original and
+   * the three public derivatives. Legacy rows have only `path`/`url`.
+   */
+  async removeListingPhotoObjects(photo: {
+    originalPath: string | null;
+    cardPath: string | null;
+    mobilePath: string | null;
+    path: string | null;
+  }): Promise<void> {
+    const publicPaths = [photo.cardPath, photo.mobilePath, photo.path].filter(
+      (p): p is string => !!p,
+    );
+    await this.remove(this.defaultBucket, publicPaths);
+    if (photo.originalPath) {
+      await this.remove(this.originalBucket, [photo.originalPath]);
+    }
   }
 
   async remove(bucket: string, paths: string[]): Promise<void> {

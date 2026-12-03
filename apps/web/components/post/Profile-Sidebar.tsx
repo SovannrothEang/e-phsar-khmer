@@ -146,8 +146,8 @@ export default function ProfileSidebar({
   );
 
   return (
-    <div className="w-[400px] space-y-3">
-      <div className="bg-card rounded-sm border border-border overflow-hidden shadow-sm">
+    <div className="w-full space-y-4">
+      <div className="bg-card rounded-sm border border-border overflow-hidden">
         <div className="bg-[#00a0e9] p-4 hover:bg-[#00a0e9]/80  flex items-center justify-between">
           {user?.username ? (
             <Link
@@ -180,7 +180,7 @@ export default function ProfileSidebar({
         </div>
 
         {/* Contact Info Section */}
-        <div className="p-3 space-y-3 type-body-sm">
+        <div className="p-4 space-y-4 type-body-sm">
           {/* The jobs form's Company leads this list. Every row follows the
               same design — a muted icon square plus its text — and the first
               row is normally the username, so a job listing swaps in the
@@ -317,7 +317,7 @@ export default function ProfileSidebar({
           )}
         </div>
       </div>
-      <div className="bg-card rounded-sm border border-border p-4 shadow-sm">
+      <div className="bg-card rounded-sm border border-border p-4">
         <div className="flex items-center justify-center gap-2 mb-4 pt-3">
           <Image
             src="/user-img/warning.png"
@@ -330,7 +330,7 @@ export default function ProfileSidebar({
             {t("safetyTips.title")}
           </h2>
         </div>
-        <ol className="space-y-3 type-body-sm text-foreground list-decimal pl-6 pb-3">
+        <ol className="space-y-4 type-body-sm text-foreground list-decimal pl-6 pb-3">
           <li className="px-2">{t("safetyTips.noMoney")}</li>
           <li className="px-2">{t("safetyTips.checkItem")}</li>
           <li className="px-2">{t("safetyTips.payAfter")}</li>

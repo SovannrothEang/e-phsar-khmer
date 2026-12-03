@@ -21,8 +21,8 @@ export function toCardProduct(listing: ListingDetail): Product {
   const attributes = listing.attributes ?? {};
   const photos = [...(listing.photos ?? [])]
     .sort((a, b) => a.sort - b.sort)
-    .map((photo) => photo.url)
-    .filter(Boolean);
+    .map((photo) => photo.originalUrl ?? photo.cardUrl ?? photo.url)
+    .filter((url): url is string => !!url);
   const base = basePrice(listing);
   const final = finalPrice(listing);
 

@@ -731,6 +731,7 @@ export async function seedListings(db: DbClient): Promise<void> {
           url: p.url,
           path: p.path,
           sort: i,
+          status: 'legacy' as const,
         })),
       );
     }

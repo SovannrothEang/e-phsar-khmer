@@ -568,20 +568,25 @@ export class ApplicationsService {
       .select({
         listingId: listingPhotos.listingId,
         url: listingPhotos.url,
+        cardUrl: listingPhotos.cardUrl,
         sort: listingPhotos.sort,
       })
       .from(listingPhotos)
       .where(
-        inArray(
-          listingPhotos.listingId,
-          rows.map((row) => row.id),
+        and(
+          inArray(
+            listingPhotos.listingId,
+            rows.map((row) => row.id),
+          ),
+          inArray(listingPhotos.status, ['ready', 'legacy']),
         ),
       )
       .orderBy(listingPhotos.sort);
 
-    const first = new Map<string, string>();
+    const first = new Map<string, string | null>();
     for (const photo of photos)
-      if (!first.has(photo.listingId)) first.set(photo.listingId, photo.url);
+      if (!first.has(photo.listingId))
+        first.set(photo.listingId, photo.cardUrl ?? photo.url);
 
     return new Map(
       rows.map((row) => [

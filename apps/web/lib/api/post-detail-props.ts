@@ -6,6 +6,7 @@ import { getAdvertisements } from "@/lib/api/advertisements";
 import { loadJobApplyState } from "@/lib/api/job-apply";
 import { isJobApplyCandidate } from "@/lib/api/job-apply-candidate";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { getMyListingById } from "@/lib/api/my-ads";
 
 type PostDetailProps = ComponentProps<typeof PostDetail>;
 
@@ -31,12 +32,27 @@ export async function loadPostDetailProps(
   listingId: string,
   locale: string,
 ): Promise<PostDetailProps | null> {
-  const [viewer, banners, real] = await Promise.all([
+  const [viewer, banners, loaded] = await Promise.all([
     getCurrentUser(),
     getAdvertisements("listing_detail"),
     buildRealDetailData(listingId, locale),
   ]);
-  if (!real) return null;
+  if (!loaded) return null;
+
+  // The owner's detail read carries a short-lived signed original per photo
+  // (including a still-processing one). The public API hides those rows, so
+  // only the owner request can put them on the page. A failed read keeps the
+  // public derivatives rather than failing the page.
+  let real = loaded;
+  if (viewer && viewer.id === loaded.listing.userId) {
+    const owned = await getMyListingById(loaded.listing.id).catch(() => null);
+    if (owned) {
+      real = {
+        ...loaded,
+        listing: { ...loaded.listing, photos: owned.photos },
+      };
+    }
+  }
 
   const sellerId = real.listing.userId;
   const jobInput = {

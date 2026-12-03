@@ -22,6 +22,15 @@ function makeDb() {
 function makeService(db: ReturnType<typeof makeDb>) {
   const filesService = {
     removeByPublicUrl: jest.fn().mockResolvedValue(undefined),
+    removeOwnedByPublicUrl: jest.fn().mockResolvedValue(undefined),
+    removeListingPhotoObjects: jest.fn().mockResolvedValue(undefined),
+    signedOriginalUrls: jest.fn().mockResolvedValue(new Map()),
+    isListingStagingPath: () => true,
+    publicUrlFor: (path: string) => path,
+  };
+  const listingPhotosService = {
+    enqueueMany: jest.fn().mockResolvedValue(undefined),
+    retry: jest.fn(),
   };
   const reactionsService = {
     countLikes: jest.fn().mockResolvedValue(0),
@@ -41,6 +50,7 @@ function makeService(db: ReturnType<typeof makeDb>) {
     {} as never,
     productsService as never,
     notifications as never,
+    listingPhotosService as never,
   );
 }
 
@@ -994,10 +1004,7 @@ describe('ListingsService plan enforcement', () => {
   });
 });
 
-describe('ListingsService photo ownership', () => {
-  type Photo = { url: string; path: string };
-  const url = (path: string) =>
-    `https://x.supabase.co/storage/v1/object/public/listings/${path}`;
+describe('ListingsService listing photo payload', () => {
   const real = new FilesService(
     {} as never,
     { get: () => 'listings' } as never,
@@ -1005,47 +1012,56 @@ describe('ListingsService photo ownership', () => {
   const service = new ListingsService(
     {} as never,
     {
-      isOwnedPath: (path: string, userId: string) =>
-        real.isOwnedPath(path, userId),
-      publicUrlFor: url,
+      isListingStagingPath: (path: string, userId: string) =>
+        real.isListingStagingPath(path, userId),
     } as never,
     {} as never,
     {} as never,
     {} as never,
     {} as never,
+    {} as never,
   ) as unknown as {
-    assertPhotosOwned(u: string, p: Photo[], kept?: Photo[]): void;
+    assertListingPhotoPayload(
+      u: string,
+      p: { id?: string; path: string }[],
+      kept?: { id: string }[],
+    ): void;
   };
-  const own = { path: 'listing/u1/a.png', url: url('listing/u1/a.png') };
 
-  it('accepts the caller’s own uploads', () => {
-    expect(() => service.assertPhotosOwned('u1', [own])).not.toThrow();
+  it('accepts the caller’s own staging path', () => {
+    expect(() =>
+      service.assertListingPhotoPayload('u1', [{ path: 'listing/u1/a.png' }]),
+    ).not.toThrow();
   });
 
   it.each([
-    [
-      'another user’s object',
-      { path: 'listing/u2/a.png', url: url('listing/u2/a.png') },
-    ],
-    [
-      'a URL that does not match its path',
-      { path: own.path, url: url('listing/u2/b.png') },
-    ],
-    [
-      'an avatar path',
-      { path: 'avatar/u1/a.png', url: url('avatar/u1/a.png') },
-    ],
+    ['another user’s object', { path: 'listing/u2/a.png' }],
+    ['an avatar path', { path: 'avatar/u1/a.png' }],
+    ['a traversal out of the own folder', { path: 'listing/u1/../u2/a.png' }],
   ])('rejects %s', (_label, photo) => {
-    expect(() => service.assertPhotosOwned('u1', [photo])).toThrow(
+    expect(() => service.assertListingPhotoPayload('u1', [photo])).toThrow(
       BadRequestException,
     );
   });
 
-  it('keeps legacy photos already on the listing', () => {
-    const legacy = { path: 'listing/old.png', url: url('listing/old.png') };
+  it('keeps an existing row by id', () => {
     expect(() =>
-      service.assertPhotosOwned('u1', [legacy, own], [legacy]),
+      service.assertListingPhotoPayload(
+        'u1',
+        [{ id: 'photo-1', path: 'listing/u1/a.png' }],
+        [{ id: 'photo-1' }],
+      ),
     ).not.toThrow();
+  });
+
+  it('rejects an id that is not on this listing', () => {
+    expect(() =>
+      service.assertListingPhotoPayload(
+        'u1',
+        [{ id: 'photo-2', path: 'listing/u1/a.png' }],
+        [{ id: 'photo-1' }],
+      ),
+    ).toThrow(BadRequestException);
   });
 });
 
@@ -1385,7 +1401,12 @@ describe('ListingsService product spec attachment', () => {
     };
     const service = new ListingsService(
       db as never,
-      {} as never,
+      {
+        isListingStagingPath: () => true,
+        removeListingPhotoObjects: jest.fn().mockResolvedValue(undefined),
+        signedOriginalUrls: jest.fn().mockResolvedValue(new Map()),
+        publicUrlFor: (path: string) => path,
+      } as never,
       { countLikes: jest.fn().mockResolvedValue(0) } as never,
       entitlements as never,
       products as never,
@@ -1393,6 +1414,7 @@ describe('ListingsService product spec attachment', () => {
         notifyStaff: jest.fn().mockResolvedValue(undefined),
         removeForListing: jest.fn().mockResolvedValue({ deleted: 0 }),
       } as never,
+      { enqueueMany: jest.fn().mockResolvedValue(undefined) } as never,
     );
     return { db, service, products, entitlements };
   }
@@ -1611,8 +1633,14 @@ describe('ListingsService update rules', () => {
     };
     const files = {
       removeOwnedByPublicUrl: jest.fn().mockResolvedValue(undefined),
+      removeListingPhotoObjects: jest.fn().mockResolvedValue(undefined),
+      signedOriginalUrls: jest.fn().mockResolvedValue(new Map()),
+      isListingStagingPath: () => true,
       isOwnedPath: () => true,
       publicUrlFor: (path: string) => path,
+    };
+    const listingPhotosService = {
+      enqueueMany: jest.fn().mockResolvedValue(undefined),
     };
     const notifications = {
       notifyStaff: jest.fn<
@@ -1633,6 +1661,7 @@ describe('ListingsService update rules', () => {
       entitlements as never,
       products as never,
       notifications as never,
+      listingPhotosService as never,
     );
     jest.spyOn(service, 'findById').mockResolvedValue({
       id: 'l1',
@@ -1971,6 +2000,9 @@ describe('ListingsService.findMineById', () => {
     const db = makeDb();
     const service = new ListingsService(
       db as never,
+      {
+        signedOriginalUrls: jest.fn().mockResolvedValue(new Map()),
+      } as never,
       {} as never,
       {} as never,
       {} as never,

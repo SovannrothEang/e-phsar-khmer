@@ -19,7 +19,13 @@ describe('FilesService', () => {
         { provide: SupabaseService, useValue: supabase },
         {
           provide: ConfigService,
-          useValue: { get: jest.fn().mockReturnValue('listings') },
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'supabase.originalBucket'
+                ? 'listing-originals'
+                : 'listings',
+            ),
+          },
         },
       ],
     }).compile();
@@ -85,6 +91,15 @@ describe('FilesService', () => {
       expect(warnSpy).toHaveBeenCalledWith(
         expect.stringContaining('Failed to remove 1 object(s)'),
       );
+    });
+  });
+
+  describe('bucketForPath', () => {
+    it('routes listing staging paths to the private original bucket', () => {
+      expect(service.bucketForPath('listing/u1/a.jpg')).toBe(
+        'listing-originals',
+      );
+      expect(service.bucketForPath('brand/x.png')).toBe('listings');
     });
   });
 

@@ -86,6 +86,8 @@ export async function seedListingPhotos(db: DbClient): Promise<void> {
       url: storage.getPublicUrl(path).data.publicUrl,
       path,
       sort: 0,
+      // Seeded photos are unwatermarked by design, exactly like a legacy row.
+      status: 'legacy',
     });
     attached++;
   }

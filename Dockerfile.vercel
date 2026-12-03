@@ -36,13 +36,27 @@ RUN pnpm --filter backend deploy --prod /out \
   && cp -r apps/backend/dist /out/dist
 
 FROM node:22-slim AS runtime
+# The listing-photo worker renders its watermark with sharp (libvips already
+# ships in sharp's prebuilt binary) and librsvg/fontconfig text. `fontconfig`
+# is the only extra apt package: it brings libfontconfig + the fc-cache tool,
+# so the bundled Noto Sans Khmer faces are actually found. Cost is a few MB
+# of image, no extra node dependency beyond `sharp` itself.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends fontconfig \
+  && rm -rf /var/lib/apt/lists/*
 # Vercel's container runtime expects HTTP on $PORT, defaulting to 80. main.ts
 # reads process.env.PORT, so this is the value it will bind to unless the
 # project overrides PORT in Vercel settings.
 ENV NODE_ENV=production \
-  PORT=80
+  PORT=80 \
+  FONTCONFIG_FILE=/app/fonts/fonts.conf
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
+# Bundled Khmer faces for the listing watermark. `pnpm deploy` only carries
+# package files, so the assets are copied explicitly before the font cache is
+# built.
+COPY --from=build --chown=node:node /repo/apps/backend/assets/fonts /app/fonts
+RUN fc-cache -f
 USER node
 
 EXPOSE 80

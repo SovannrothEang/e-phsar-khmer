@@ -24,6 +24,38 @@ export const UPLOAD_ACCEPT = Object.keys(UPLOAD_MIME_BY_EXT)
   .map((ext) => `.${ext}`)
   .join(",");
 
+/**
+ * Listing photos are stricter than the general upload contract: the worker
+ * rejects animation, AVIF, HEIC, HEIF and DNG, so the picker must not offer
+ * them. Keep this list in sync with `LISTING_PHOTO_FORMATS` on the backend.
+ */
+const LISTING_UPLOAD_MIME_BY_EXT: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+};
+
+export const LISTING_UPLOAD_ACCEPT = Object.keys(LISTING_UPLOAD_MIME_BY_EXT)
+  .map((ext) => `.${ext}`)
+  .join(",");
+
+/**
+ * Canonical MIME for a listing pick, or null when the worker would reject the
+ * format. Mirrors the backend's allow-list so the user gets a toast instead of
+ * a failed processing job.
+ */
+export function resolveListingUploadMime(file: File): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (Object.hasOwn(LISTING_UPLOAD_MIME_BY_EXT, ext)) {
+    return LISTING_UPLOAD_MIME_BY_EXT[ext];
+  }
+  return Object.values(LISTING_UPLOAD_MIME_BY_EXT).includes(file.type)
+    ? file.type
+    : null;
+}
+
 /** Bucket object cap (50 MB) — must match the `product-images` settings. */
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 

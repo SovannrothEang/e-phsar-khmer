@@ -41,11 +41,14 @@ function makeService(db: DbMock, entitlements = makeEntitlements()) {
   };
   const service = new ListingsService(
     db as never,
-    {} as never,
+    {
+      signedOriginalUrls: jest.fn().mockResolvedValue(new Map()),
+    } as never,
     reactionsService as never,
     entitlements as never,
     productsService as never,
     notifications as never,
+    { enqueueMany: jest.fn().mockResolvedValue(undefined) } as never,
   );
   return { service, entitlements, notifications };
 }

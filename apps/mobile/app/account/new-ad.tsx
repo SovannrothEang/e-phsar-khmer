@@ -65,7 +65,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface PhotoEntry {
-  url: string;
+  /** Private staging path; the worker derives every public derivative. */
   path: string;
   sort: number;
   localUri?: string;
@@ -442,7 +442,6 @@ const NewAdScreen = () => {
             const next = [
               ...current,
               {
-                url: signed.publicUrl,
                 path: signed.path,
                 sort: current.length,
                 localUri: asset.uri,
@@ -577,7 +576,6 @@ const NewAdScreen = () => {
       ...(submitPhotos.length > 0
         ? {
             photos: submitPhotos.map((photo, index) => ({
-              url: photo.url,
               path: photo.path,
               sort: index,
             })),
@@ -738,7 +736,7 @@ const NewAdScreen = () => {
           {photos.map((photo, index) => (
             <View key={`${photo.path}-${index}`} className="relative">
               <Image
-                source={{ uri: photo.localUri ?? photo.url }}
+                source={{ uri: photo.localUri }}
                 className="h-24 w-24 rounded-lg bg-neutral-background"
                 resizeMode="cover"
               />

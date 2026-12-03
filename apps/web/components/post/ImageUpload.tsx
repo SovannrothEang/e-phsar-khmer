@@ -5,8 +5,10 @@ import { signUpload, type UploadSignFn } from "@/actions/files";
 import { toast } from "@/components/ui/sonner";
 import DbImage from "@/components/common/DbImage";
 import {
+  LISTING_UPLOAD_ACCEPT,
   MAX_SOURCE_BYTES,
   UPLOAD_ACCEPT,
+  resolveListingUploadMime,
   resolveUploadMime,
 } from "@/lib/upload";
 import {
@@ -42,6 +44,7 @@ export default function ImageUpload({
   onSignedRemoved,
   title = "Photos",
   max = 8,
+  listingOriginal = false,
 }: {
   images: File[];
   onChange: (files: File[]) => void;
@@ -49,14 +52,24 @@ export default function ImageUpload({
   signFn?: UploadSignFn;
   onSigned?: (photo: { url: string; path: string }) => void;
   /** Photos already on the listing (edit mode), rendered before the new ones. */
-  existing?: { url: string; path: string }[];
-  onRemoveExisting?: (url: string) => void;
+  existing?: { id?: string; url: string; path: string }[];
+  onRemoveExisting?: (photo: {
+    id?: string;
+    url: string;
+    path: string;
+  }) => void;
   /** A newly picked file removed again — drop its uploaded photo with it. */
   onSignedRemoved?: (photo: { url: string; path: string }) => void;
   /** Bold heading above the dropzone (the schema's `photos` label). */
   title?: string;
   /** How many photos this subcategory accepts (the schema's `photos.max`). */
   max?: number;
+  /**
+   * Listing photos upload the original bytes to the private staging bucket,
+   * not a browser-prepared WebP. The worker derives every public surface, and
+   * the local object URL stays the clean preview.
+   */
+  listingOriginal?: boolean;
 }) {
   const t = useTranslations("PostForm");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -67,39 +80,50 @@ export default function ImageUpload({
   const existingPhotos = existing ?? [];
   const total = existingPhotos.length + images.length;
 
+  const resolveMime = listingOriginal
+    ? resolveListingUploadMime
+    : resolveUploadMime;
+
   const uploadOne = async (file: File) => {
-    const mime = resolveUploadMime(file);
+    const mime = resolveMime(file);
     if (!mime) return;
-    // Cap the long side at 2560 px and re-encode to WebP where the browser can
-    // — a listing card shows ~260 px and the hero ~760 px, so the original
-    // 4000 px upload is detail nothing displays. The original is uploaded if
-    // the browser cannot do it (never fail an upload over the optimizer).
-    const prepared = await prepareImageForUpload(file);
-    const signed = await signFn(prepared.file.name, "listing");
+    let uploadFile = file;
+    let uploadMime = mime;
+    if (!listingOriginal) {
+      // Other surfaces keep the browser-side cap and WebP re-encode. A listing
+      // original is uploaded untouched: the worker is the one that derives the
+      // card/mobile/detail sizes and strips metadata.
+      const prepared = await prepareImageForUpload(file);
+      uploadFile = prepared.file;
+      uploadMime = prepared.mime;
+    }
+    const signed = await signFn(uploadFile.name, "listing");
     if (!signed.success) {
       toast.error(signed.error);
       return;
     }
     const res = await fetch(signed.data.signedUrl, {
       method: "PUT",
-      body: prepared.file,
+      body: uploadFile,
       headers: {
-        "Content-Type": prepared.mime,
-        // Immutable object (UUID in the name): one year instead of the
-        // one-hour default, so a repeat view is a cache hit.
-        "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+        "Content-Type": uploadMime,
+        "Cache-Control": listingOriginal
+          ? // A pristine original in a private bucket must not be cached by
+            // a shared cache; the owner preview is a local object URL.
+            "private, max-age=0, no-store"
+          : IMMUTABLE_CACHE_CONTROL,
       },
     });
     if (res.ok) {
       const photo = { url: signed.data.publicUrl, path: signed.data.path };
       signedByFile.current.set(file, photo);
-      onUploaded?.(photo.url);
+      if (!listingOriginal) onUploaded?.(photo.url);
       onSigned?.(photo);
     } else toast.error(t("uploadFailed"));
   };
 
   const addFiles = (picked: File[]) => {
-    if (picked.some((f) => resolveUploadMime(f) === null)) {
+    if (picked.some((f) => resolveMime(f) === null)) {
       toast.error(t("unsupportedType"));
     }
     if (picked.some((f) => f.size > MAX_SOURCE_BYTES)) {
@@ -107,9 +131,7 @@ export default function ImageUpload({
     }
     const room = Math.max(0, max - total);
     const accepted = picked
-      .filter(
-        (f) => resolveUploadMime(f) !== null && f.size <= MAX_SOURCE_BYTES,
-      )
+      .filter((f) => resolveMime(f) !== null && f.size <= MAX_SOURCE_BYTES)
       .slice(0, room);
     if (accepted.length === 0) return;
     onChange([...images, ...accepted]);
@@ -146,7 +168,7 @@ export default function ImageUpload({
         <div className="flex flex-wrap gap-2 mb-3">
           {existingPhotos.map((photo, i) => (
             <div
-              key={photo.url}
+              key={photo.id ?? photo.url}
               className="relative w-20 h-20 rounded-lg overflow-hidden border border-border group"
             >
               <DbImage
@@ -160,7 +182,7 @@ export default function ImageUpload({
               {onRemoveExisting && (
                 <button
                   type="button"
-                  onClick={() => onRemoveExisting(photo.url)}
+                  onClick={() => onRemoveExisting(photo)}
                   className="absolute top-1 right-1 w-5 h-5 rounded-sm bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                   <X className="w-3 h-3" />
@@ -232,7 +254,7 @@ export default function ImageUpload({
         ref={inputRef}
         type="file"
         multiple
-        accept={UPLOAD_ACCEPT}
+        accept={listingOriginal ? LISTING_UPLOAD_ACCEPT : UPLOAD_ACCEPT}
         className="hidden"
         onChange={handleFile}
       />

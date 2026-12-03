@@ -11,6 +11,10 @@ function setup() {
   );
   const files = {
     getDefaultBucket: () => 'listings',
+    bucketForScope: (scope: string) =>
+      scope === 'listing' ? 'listing-originals' : 'listings',
+    bucketForPath: (path: string) =>
+      path.startsWith('listing/') ? 'listing-originals' : 'listings',
     isOwnedPath: (path: string, userId: string) =>
       real.isOwnedPath(path, userId),
     remove: jest.fn().mockResolvedValue(undefined),
@@ -23,15 +27,28 @@ const user = { id: 'u1', role: 'user' as const };
 const admin = { id: 'a1', role: 'admin' as const };
 
 describe('FilesController', () => {
-  it('signs user scopes into the caller’s own folder', async () => {
+  it('signs listing uploads into the caller’s own private staging folder', async () => {
     const { controller, files } = setup();
     await controller.getSignedUploadUrl(user, {
       filename: 'a.png',
       scope: 'listing',
     });
     expect(files.createSignedUploadUrl).toHaveBeenCalledWith(
-      'listings',
+      'listing-originals',
       'listing/u1',
+      'a.png',
+    );
+  });
+
+  it('keeps every other user scope in the public bucket', async () => {
+    const { controller, files } = setup();
+    await controller.getSignedUploadUrl(user, {
+      filename: 'a.png',
+      scope: 'avatar',
+    });
+    expect(files.createSignedUploadUrl).toHaveBeenCalledWith(
+      'listings',
+      'avatar/u1',
       'a.png',
     );
   });
@@ -86,7 +103,18 @@ describe('FilesController', () => {
     await controller.deleteFiles(user, {
       paths: ['listing/u1/a.png', 'chat/u1/b.png'],
     });
-    expect(files.remove).toHaveBeenCalled();
+    expect(files.remove).toHaveBeenCalledWith('listing-originals', [
+      'listing/u1/a.png',
+    ]);
+    expect(files.remove).toHaveBeenCalledWith('listings', ['chat/u1/b.png']);
+  });
+
+  it('deletes a listing staging original from the private bucket', async () => {
+    const { controller, files } = setup();
+    await controller.deleteFiles(user, { paths: ['listing/u1/a.jpg'] });
+    expect(files.remove).toHaveBeenCalledWith('listing-originals', [
+      'listing/u1/a.jpg',
+    ]);
   });
 
   it('lets staff delete catalog images', async () => {

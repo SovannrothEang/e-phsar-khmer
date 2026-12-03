@@ -1107,12 +1107,19 @@ export class ChatService {
     const photos = await this.db
       .select()
       .from(listingPhotos)
-      .where(inArray(listingPhotos.listingId, listingIds))
+      .where(
+        and(
+          inArray(listingPhotos.listingId, listingIds),
+          inArray(listingPhotos.status, ['ready', 'legacy']),
+        ),
+      )
       .orderBy(listingPhotos.sort);
     const thumbnails = new Map<string, string>();
     for (const photo of photos) {
-      if (!thumbnails.has(photo.listingId))
-        thumbnails.set(photo.listingId, photo.url);
+      if (!thumbnails.has(photo.listingId)) {
+        const url = photo.cardUrl ?? photo.url;
+        if (url) thumbnails.set(photo.listingId, url);
+      }
     }
 
     return new Map(

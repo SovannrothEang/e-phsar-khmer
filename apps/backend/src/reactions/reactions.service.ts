@@ -292,9 +292,12 @@ export class ReactionsService {
       .select()
       .from(listingPhotos)
       .where(
-        inArray(
-          listingPhotos.listingId,
-          rows.map((row) => row.id),
+        and(
+          inArray(
+            listingPhotos.listingId,
+            rows.map((row) => row.id),
+          ),
+          inArray(listingPhotos.status, ['ready', 'legacy']),
         ),
       )
       .orderBy(listingPhotos.sort);
@@ -308,7 +311,11 @@ export class ReactionsService {
 
     return rows.map((row) => ({
       ...row,
-      photos: byListing.get(row.id) ?? [],
+      photos: (byListing.get(row.id) ?? []).map((photo) => ({
+        ...photo,
+        originalPath: null,
+        error: null,
+      })),
     }));
   }
 }

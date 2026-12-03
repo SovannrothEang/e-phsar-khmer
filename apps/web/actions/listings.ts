@@ -745,7 +745,8 @@ export interface CreateListingPayload {
   discountValue?: number;
   discountType?: "percent" | "amount";
   condition?: "new" | "used";
-  photos?: { url: string; path: string; sort: number }[];
+  /** New photos only: private staging paths, never public URLs. */
+  photos?: { path: string; sort: number }[];
   attributes?: Record<string, unknown>;
   location?: string;
   address?: string;
@@ -832,7 +833,11 @@ export interface UpdateListingPayload {
   discountValue?: number | null;
   discountType?: "percent" | "amount" | null;
   condition?: "new" | "used" | null;
-  photos?: { url: string; path: string; sort: number }[];
+  /**
+   * An existing row sends its `id`; a new upload sends only its private
+   * staging `path`. The server keeps existing rows and derives public URLs.
+   */
+  photos?: { id?: string; path: string; sort: number }[];
   attributes: Record<string, unknown>;
   location?: string | null;
   address?: string | null;
@@ -871,7 +876,8 @@ export interface ListingInitialValues {
   contactPhones: string[];
   contactEmail: string;
   productModelId: string;
-  photos: { url: string; path: string }[];
+  /** `url` is the owner's clean signed original (or a legacy public URL). */
+  photos: { id: string; url: string; path: string }[];
 }
 
 /**

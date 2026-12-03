@@ -123,7 +123,13 @@ export default async function EditPostPage({
     productModelId: listing.productModelId ?? "",
     photos: [...listing.photos]
       .sort((a, b) => a.sort - b.sort)
-      .map((p) => ({ url: p.url, path: p.path })),
+      .map((p) => ({
+        id: p.id,
+        // The owner preview is the clean original, signed by the owner read;
+        // a legacy row has no private original and keeps its public URL.
+        url: p.originalUrl ?? p.url ?? "",
+        path: p.originalPath ?? p.path ?? "",
+      })),
   };
 
   return (

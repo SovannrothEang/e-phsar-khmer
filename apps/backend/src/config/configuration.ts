@@ -28,7 +28,9 @@ export default () => {
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
       jwtSecret: env.SUPABASE_JWT_SECRET,
       storageBucket: env.SUPABASE_STORAGE_BUCKET,
+      originalBucket: env.SUPABASE_ORIGINAL_BUCKET,
     },
+    publicSiteUrl: env.PUBLIC_SITE_URL,
     chat: {
       filesBucket: env.CHAT_FILES_BUCKET,
       attachmentDailyBytes: env.CHAT_ATTACHMENT_DAILY_BYTES,

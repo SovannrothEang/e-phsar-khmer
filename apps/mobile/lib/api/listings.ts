@@ -1,8 +1,15 @@
 import { apiFetch } from "@/lib/api/client";
 
 export interface ListingPhoto {
-  url: string;
-  path: string;
+  id: string;
+  /** Public detail derivative; null until a new photo is ready. */
+  url: string | null;
+  path: string | null;
+  cardUrl: string | null;
+  mobileUrl: string | null;
+  /** Owner-only signed clean original. Public responses never include it. */
+  originalUrl?: string | null;
+  status: "processing" | "ready" | "failed" | "legacy";
   sort: number;
 }
 
@@ -70,6 +77,17 @@ export async function fetchListing(id: string): Promise<ListingDetail> {
   const { data } = await apiFetch<ListingDetail>(
     `/listings/${encodeURIComponent(id)}`,
     { auth: false },
+  );
+  return data;
+}
+
+/**
+ * Owner read of one ad: same row as the public detail plus the short-lived
+ * signed originals on each photo. Authenticated; only the owner can read it.
+ */
+export async function fetchMyListing(id: string): Promise<ListingDetail> {
+  const { data } = await apiFetch<ListingDetail>(
+    `/listings/me/${encodeURIComponent(id)}`,
   );
   return data;
 }

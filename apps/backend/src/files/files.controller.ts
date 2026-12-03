@@ -90,8 +90,10 @@ export class FilesController {
     // prefix later — ChatService checks `chat/{userId}/` on imagePath, and
     // listings/DELETE /files check `{scope}/{userId}/` the same way.
     const folder = isStaffScope ? dto.scope : `${dto.scope}/${user.id}`;
+    // Listing originals stay private until the worker derives the public
+    // watermarked versions. Every other scope keeps signing the public bucket.
     return this.filesService.createSignedUploadUrl(
-      this.filesService.getDefaultBucket(),
+      this.filesService.bucketForScope(dto.scope),
       folder,
       dto.filename,
     );
@@ -111,8 +113,17 @@ export class FilesController {
         }
       }
     }
-    return this.filesService
-      .remove(this.filesService.getDefaultBucket(), dto.paths)
-      .then(() => ({ removed: true }));
+    const byBucket = new Map<string, string[]>();
+    for (const path of dto.paths) {
+      const bucket = this.filesService.bucketForPath(path);
+      const paths = byBucket.get(bucket);
+      if (paths) paths.push(path);
+      else byBucket.set(bucket, [path]);
+    }
+    return Promise.all(
+      [...byBucket].map(([bucket, paths]) =>
+        this.filesService.remove(bucket, paths),
+      ),
+    ).then(() => ({ removed: true }));
   }
 }

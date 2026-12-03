@@ -203,6 +203,19 @@ export const listings = pgTable(
 export type ListingRow = typeof listings.$inferSelect;
 export type NewListing = typeof listings.$inferInsert;
 
+/**
+ * Listing photo lifecycle. A row is created `processing`, the BullMQ worker
+ * either promotes it to `ready` (derivatives written) or `failed` (error
+ * recorded), and a row that predates the watermark pipeline is `legacy` — it
+ * keeps its existing unwatermarked public URL and is never reprocessed.
+ */
+export const listingPhotoStatusEnum = pgEnum('listing_photo_status', [
+  'processing',
+  'ready',
+  'failed',
+  'legacy',
+]);
+
 export const listingPhotos = pgTable(
   'listing_photos',
   {
@@ -210,8 +223,28 @@ export const listingPhotos = pgTable(
     listingId: uuid('listing_id')
       .notNull()
       .references(() => listings.id, { onDelete: 'cascade' }),
-    url: text('url').notNull(),
-    path: text('path').notNull(),
+    // The public detail derivative. Null until the worker reaches `ready`; a
+    // `legacy` row keeps the unwatermarked object it always had.
+    url: text('url'),
+    path: text('path'),
+    // The private staging original the owner uploaded. Never exposed publicly
+    // and never served from the public bucket; the owner gets a signed URL.
+    originalPath: text('original_path'),
+    cardPath: text('card_path'),
+    cardUrl: text('card_url'),
+    mobilePath: text('mobile_path'),
+    mobileUrl: text('mobile_url'),
+    // The detail derivative's dimensions and byte size (the public `url`).
+    width: integer('width'),
+    height: integer('height'),
+    bytes: integer('bytes'),
+    format: varchar('format', { length: 16 }),
+    watermarkVersion: integer('watermark_version'),
+    // Processing attempts, so a repeatedly failing original is visible.
+    attempts: integer('attempts').default(0).notNull(),
+    error: text('error'),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+    status: listingPhotoStatusEnum('status').default('processing').notNull(),
     sort: integer('sort').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
@@ -222,3 +255,9 @@ export const listingPhotos = pgTable(
 
 export type ListingPhotoRow = typeof listingPhotos.$inferSelect;
 export type NewListingPhoto = typeof listingPhotos.$inferInsert;
+export type ListingPhotoStatus = ListingPhotoRow['status'];
+
+/** A listing photo plus the owner-only signed URL of its private original. */
+export type ListingPhotoView = ListingPhotoRow & {
+  originalUrl?: string | null;
+};

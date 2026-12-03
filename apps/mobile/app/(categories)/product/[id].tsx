@@ -5,7 +5,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useReactions } from "@/contexts/ReactionsContext";
 import { ApiError } from "@/lib/api/client";
-import { fetchCategories, fetchListing } from "@/lib/api/listings";
+import {
+  fetchCategories,
+  fetchListing,
+  fetchMyListing,
+} from "@/lib/api/listings";
 import { fetchProductSpec } from "@/lib/api/products";
 import { fetchFollowStatus, followUser, unfollowUser } from "@/lib/api/users";
 import {
@@ -47,7 +51,7 @@ const { width } = Dimensions.get("window");
 export default function ProductDetailScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, userId } = useAuth();
   const { t } = useLanguage();
   const { isLiked, isSaved, likeCountFor, toggleLike, toggleSave } =
     useReactions();
@@ -64,6 +68,16 @@ export default function ProductDetailScreen() {
   });
 
   const listing = listingQuery.data;
+  const isOwner = !!userId && listing?.userId === userId;
+  // The owner read returns every photo (including a processing one) and a
+  // short-lived signed original for each. The public read has neither, so it
+  // is only requested when this viewer actually owns the ad.
+  const ownerListingQuery = useQuery({
+    queryKey: ["my-listing", id],
+    queryFn: () => fetchMyListing(id as string),
+    enabled: !!id && isAuthenticated && isOwner,
+  });
+  const photoSource = ownerListingQuery.data ?? listing;
 
   // Public spec sheet for the linked product; shared query key with the spec
   // screen so opening it from the chip is instant.
@@ -105,9 +119,15 @@ export default function ProductDetailScreen() {
   }
 
   const images = useMemo(() => {
-    const photos = [...(listing?.photos ?? [])].sort((a, b) => a.sort - b.sort);
-    return photos.map((photo) => photo.url).filter(Boolean);
-  }, [listing]);
+    const photos = [...(photoSource?.photos ?? [])].sort(
+      (a, b) => a.sort - b.sort,
+    );
+    return photos
+      .map((photo) => photo.originalUrl ?? photo.mobileUrl ?? photo.url)
+      .filter((url): url is string => !!url);
+  }, [photoSource]);
+  const canSaveOriginal =
+    isOwner && !!photoSource?.photos.some((photo) => photo.originalUrl);
 
   const category = categoriesQuery.data?.find(
     (entry) => entry.id === listing?.categoryId,
@@ -990,6 +1010,11 @@ export default function ProductDetailScreen() {
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             contentOffset={{ x: width * 2, y: 0 }}
+            onMomentumScrollEnd={(event) =>
+              setActiveImageIndex(
+                Math.round(event.nativeEvent.contentOffset.x / width),
+              )
+            }
             className="flex-1"
           >
             {images.map((uri, index) => (
@@ -1010,6 +1035,17 @@ export default function ProductDetailScreen() {
           >
             <Ionicons name="close" size={26} color="white" />
           </TouchableOpacity>
+          {canSaveOriginal && images[activeImageIndex] ? (
+            <TouchableOpacity
+              onPress={() => void Linking.openURL(images[activeImageIndex])}
+              className="absolute right-4 h-10 w-10 items-center justify-center rounded-full bg-black/40"
+              style={{ top: insets.top + 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Download original photo"
+            >
+              <Ionicons name="download-outline" size={24} color="white" />
+            </TouchableOpacity>
+          ) : null}
         </View>
       </Modal>
     </View>

@@ -37,6 +37,7 @@ import { listingEvents } from '../db/schema/insights.schema';
 import { listingLikes, listingSaves } from '../db/schema/reactions.schema';
 import type {
   ListingPhotoRow,
+  ListingPhotoView,
   ListingRow,
   NewListing,
 } from '../db/schema/listings.schema';
@@ -79,9 +80,16 @@ import {
   nearbyBoundingBox,
   nearbyDistanceKmSql,
 } from './nearby';
+import { ListingPhotosService } from './listing-photos.service';
+import {
+  attachOriginalUrls,
+  isPublicListingPhoto,
+  PUBLIC_LISTING_PHOTO_STATUSES,
+  toPublicListingPhoto,
+} from './listing-photo-view';
 
 export interface ListingWithPhotos extends ListingRow {
-  photos: ListingPhotoRow[];
+  photos: ListingPhotoView[];
   /**
    * The owner's handle, so a client can link to their profile.
    *
@@ -200,6 +208,7 @@ export class ListingsService {
     private readonly entitlements: EntitlementsService,
     private readonly products: ProductsService,
     private readonly notifications: NotificationsService,
+    private readonly listingPhotosService: ListingPhotosService,
   ) {}
 
   /**
@@ -264,9 +273,9 @@ export class ListingsService {
       status: 'draft',
     };
 
-    this.assertPhotosOwned(userId, dto.photos ?? []);
+    this.assertListingPhotoPayload(userId, dto.photos ?? [], []);
 
-    return this.db.transaction(async (tx) => {
+    const created = await this.db.transaction(async (tx) => {
       const [listing] = await tx.insert(listings).values(values).returning();
 
       const photos: ListingPhotoRow[] = [];
@@ -276,9 +285,11 @@ export class ListingsService {
           .values(
             dto.photos.map((p) => ({
               listingId: listing.id,
-              url: p.url,
-              path: p.path,
+              // New rows start private + processing; the worker derives every
+              // public URL from these bytes.
+              originalPath: p.path,
               sort: p.sort,
+              status: 'processing' as const,
             })),
           )
           .returning();
@@ -287,6 +298,11 @@ export class ListingsService {
 
       return { ...listing, photos };
     });
+
+    await this.listingPhotosService.enqueueMany(
+      created.photos.map((photo) => photo.id),
+    );
+    return created;
   }
 
   /**
@@ -318,29 +334,23 @@ export class ListingsService {
   }
 
   /**
-   * Every photo must be an object this user uploaded (`listing/{userId}/…`,
-   * the folder `/files/sign` hands them) whose URL is that object's own public
-   * URL. Photos already on the listing are exempt, so ads created before the
-   * per-user folders existed can still be edited.
-   *
-   * Without this a payload could reference anyone's object — and since a photo
-   * dropped on a later edit is deleted from storage, that would let a user
-   * delete other users' images.
+   * A payload photo is either an existing row (`id`, already on this listing)
+   * or a new private staging path (`listing/{userId}/…`). Client-supplied
+   * public URLs are not part of the contract: the worker is the only writer of
+   * a public listing-photo URL.
    */
-  private assertPhotosOwned(
+  private assertListingPhotoPayload(
     userId: string,
-    photos: ReadonlyArray<{ url: string; path: string }>,
-    alreadyOnListing: ReadonlyArray<{ url: string; path: string }> = [],
+    photos: ReadonlyArray<{ id?: string; path: string }>,
+    alreadyOnListing: ReadonlyArray<{ id: string }> = [],
   ): void {
-    const key = (p: { url: string; path: string }) => `${p.path}\n${p.url}`;
-    const kept = new Set(alreadyOnListing.map(key));
+    const keptIds = new Set(alreadyOnListing.map((p) => p.id));
     for (const p of photos) {
-      if (kept.has(key(p))) continue;
-      if (
-        !this.filesService.isOwnedPath(p.path, userId) ||
-        !p.path.startsWith(`listing/${userId}/`) ||
-        p.url !== this.filesService.publicUrlFor(p.path)
-      ) {
+      if (p.id) {
+        if (!keptIds.has(p.id)) throw new BadRequestException('INVALID_PHOTO');
+        continue;
+      }
+      if (!this.filesService.isListingStagingPath(p.path, userId)) {
         throw new BadRequestException('INVALID_PHOTO');
       }
     }
@@ -439,7 +449,7 @@ export class ListingsService {
         dto.photos.length,
         existing.photos.length,
       );
-      this.assertPhotosOwned(userId, dto.photos, existing.photos);
+      this.assertListingPhotoPayload(userId, dto.photos, existing.photos);
     }
 
     // Moving a live ad into another scope consumes a slot there; the helper
@@ -493,7 +503,9 @@ export class ListingsService {
 
     // One transaction: the row update and the photo swap land together, so a
     // failure between the delete and the insert can't leave the ad photoless.
-    const { updated, photos, dropped } = await this.db.transaction(
+    // Existing rows are kept (with their derivatives); only rows the payload
+    // no longer names are dropped.
+    const { updated, photos, dropped, createdIds } = await this.db.transaction(
       async (tx) => {
         const [updated] = await tx
           .update(listings)
@@ -507,44 +519,83 @@ export class ListingsService {
             .from(listingPhotos)
             .where(eq(listingPhotos.listingId, id))
             .orderBy(listingPhotos.sort);
-          return { updated, photos, dropped: [] as string[] };
+          return {
+            updated,
+            photos,
+            dropped: [] as ListingPhotoRow[],
+            createdIds: [] as string[],
+          };
         }
 
         const before = await tx
-          .select({ url: listingPhotos.url })
+          .select()
           .from(listingPhotos)
           .where(eq(listingPhotos.listingId, id));
-        await tx.delete(listingPhotos).where(eq(listingPhotos.listingId, id));
-        const photos =
-          dto.photos.length > 0
+        const keptIds = dto.photos
+          .map((p) => p.id)
+          .filter((value): value is string => !!value);
+        const dropped = before.filter((photo) => !keptIds.includes(photo.id));
+
+        for (const photo of dto.photos) {
+          if (!photo.id) continue;
+          await tx
+            .update(listingPhotos)
+            .set({ sort: photo.sort })
+            .where(
+              and(
+                eq(listingPhotos.id, photo.id),
+                eq(listingPhotos.listingId, id),
+              ),
+            );
+        }
+
+        if (dropped.length > 0) {
+          await tx.delete(listingPhotos).where(
+            inArray(
+              listingPhotos.id,
+              dropped.map((photo) => photo.id),
+            ),
+          );
+        }
+
+        const fresh = dto.photos.filter((photo) => !photo.id);
+        const inserted =
+          fresh.length > 0
             ? await tx
                 .insert(listingPhotos)
                 .values(
-                  dto.photos.map((p) => ({
+                  fresh.map((photo) => ({
                     listingId: id,
-                    url: p.url,
-                    path: p.path,
-                    sort: p.sort,
+                    originalPath: photo.path,
+                    sort: photo.sort,
+                    status: 'processing' as const,
                   })),
                 )
                 .returning()
             : [];
-        const keptUrls = new Set(dto.photos.map((p) => p.url));
-        const dropped = before
-          .map((p) => p.url)
-          .filter((url) => !keptUrls.has(url));
-        return { updated, photos, dropped };
+
+        const photos = await tx
+          .select()
+          .from(listingPhotos)
+          .where(eq(listingPhotos.listingId, id))
+          .orderBy(listingPhotos.sort);
+        return {
+          updated,
+          photos,
+          dropped,
+          createdIds: inserted.map((photo) => photo.id),
+        };
       },
     );
 
-    // Best-effort cleanup after commit, and only of this owner's own objects —
-    // a URL that made it into the row from a pre-validation payload is never
-    // trusted as a delete target.
+    // Best-effort cleanup after commit: the private original and every
+    // derivative of a row the payload removed.
     await Promise.all(
-      dropped.map((url) =>
-        this.filesService.removeOwnedByPublicUrl(url, userId),
+      dropped.map((photo) =>
+        this.filesService.removeListingPhotoObjects(photo),
       ),
     );
+    await this.listingPhotosService.enqueueMany(createdIds);
 
     // A move out of a full scope can free a slot for a restricted sibling.
     if (categoryChanged) {
@@ -774,7 +825,10 @@ export class ListingsService {
     // `sortKey` only feeds the cursor; strip it from the response rows.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const data = page.map(({ sortKey, ...l }) => l);
-    const photosMap = await this.batchLoadPhotos(data.map((l) => l.id));
+    const photosMap = await this.batchLoadPhotos(
+      data.map((l) => l.id),
+      true,
+    );
     const dataWithPhotos = data.map((l) => ({
       ...l,
       photos: photosMap.get(l.id) ?? [],
@@ -927,7 +981,10 @@ export class ListingsService {
     }
 
     const rows = [...ranked, ...filled];
-    const photosMap = await this.batchLoadPhotos(rows.map((row) => row.id));
+    const photosMap = await this.batchLoadPhotos(
+      rows.map((row) => row.id),
+      true,
+    );
     const data = rows.map((row) => ({
       ...row,
       photos: photosMap.get(row.id) ?? [],
@@ -992,7 +1049,10 @@ export class ListingsService {
       .orderBy(sql`${distance} asc`, listings.id)
       .limit(limit);
 
-    const photosMap = await this.batchLoadPhotos(rows.map((row) => row.id));
+    const photosMap = await this.batchLoadPhotos(
+      rows.map((row) => row.id),
+      true,
+    );
     const data = rows.map((row) => ({
       ...row,
       photos: photosMap.get(row.id) ?? [],
@@ -1095,12 +1155,18 @@ export class ListingsService {
       .offset(offset);
 
     const photosMap = await this.batchLoadPhotos(rows.map((l) => l.id));
+    const allPhotos = [...photosMap.values()].flat();
+    // One signing round trip for the page: the owner's cards show the clean
+    // original, while the public feed never receives one of these URLs.
+    const signed = await this.filesService.signedOriginalUrls(
+      allPhotos.map((photo) => photo.originalPath),
+    );
     const dataWithPhotos = rows.map((l) => ({
       ...l,
       // Same derived status the public detail reports, so the owner's tabs and
       // the card badge never disagree with what browsing shows.
       status: effectiveStatus(l),
-      photos: photosMap.get(l.id) ?? [],
+      photos: attachOriginalUrls(photosMap.get(l.id) ?? [], signed),
     }));
 
     return {
@@ -1141,8 +1207,13 @@ export class ListingsService {
         .limit(1),
     ]);
 
+    const signed = await this.filesService.signedOriginalUrls(
+      listing.photos.map((photo) => photo.originalPath),
+    );
+
     return {
       ...listing,
+      photos: attachOriginalUrls(listing.photos, signed),
       categorySlug: cat?.slug ?? null,
       subcategorySlug: sub?.slug ?? null,
       effectiveStatus: effectiveStatus(listing),
@@ -1499,20 +1570,29 @@ export class ListingsService {
 
   private async batchLoadPhotos(
     listingIds: string[],
-  ): Promise<Map<string, ListingPhotoRow[]>> {
+    publicOnly = false,
+  ): Promise<Map<string, ListingPhotoView[]>> {
     if (listingIds.length === 0) return new Map();
     const rows = await this.db
       .select()
       .from(listingPhotos)
-      .where(inArray(listingPhotos.listingId, listingIds))
+      .where(
+        publicOnly
+          ? and(
+              inArray(listingPhotos.listingId, listingIds),
+              inArray(listingPhotos.status, [...PUBLIC_LISTING_PHOTO_STATUSES]),
+            )
+          : inArray(listingPhotos.listingId, listingIds),
+      )
       .orderBy(listingPhotos.sort);
-    const map = new Map<string, ListingPhotoRow[]>();
+    const map = new Map<string, ListingPhotoView[]>();
     for (const row of rows) {
+      const photo = publicOnly ? toPublicListingPhoto(row) : row;
       const arr = map.get(row.listingId);
       if (arr) {
-        arr.push(row);
+        arr.push(photo);
       } else {
-        map.set(row.listingId, [row]);
+        map.set(row.listingId, [photo]);
       }
     }
     return map;
@@ -1583,7 +1663,15 @@ export class ListingsService {
     // must read as expired — the page shows the notice and stops offering
     // contact instead of pretending the offer is still live.
     const status = effectiveStatus(listing);
-    return status === listing.status ? listing : { ...listing, status };
+    // The public projection hides processing/failed rows entirely and strips
+    // every trace of the private staging original.
+    const photos = listing.photos
+      .filter(isPublicListingPhoto)
+      .map(toPublicListingPhoto);
+    const publicListing = { ...listing, photos };
+    return status === listing.status
+      ? publicListing
+      : { ...publicListing, status };
   }
 
   /**

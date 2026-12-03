@@ -17,11 +17,12 @@ The module's core invariant is that the backend hands out signed upload URLs and
 
 Bucket layout:
 
-| Bucket                                                                   | Used by                                  | Limits                                                                                                                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| default (`SUPABASE_STORAGE_BUCKET`; `product-images` in this deployment) | signed uploads + feedback + avatar/cover | public; allow-list `image/jpeg,image/jpg,image/png,image/gif,image/webp,image/heic,image/heif,image/x-adobe-dng,image/dng`; 50 MB cap (2026-11-02) |
-| `chat-files`                                                             | encrypted chat attachments               | private; `application/octet-stream`; 25 MB — `docs/e2e-attachments.md`                                                                             |
-| `resume-files`                                                           | CV files                                 | private; PDF/Word — the resume module                                                                                                              |
+| Bucket                                                                   | Used by                                                | Limits                                                                                                                                             |
+| ------------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| default (`SUPABASE_STORAGE_BUCKET`; `product-images` in this deployment) | non-listing signed uploads + feedback + avatars/covers | public; allow-list `image/jpeg,image/jpg,image/png,image/gif,image/webp,image/heic,image/heif,image/x-adobe-dng,image/dng`; 50 MB cap (2026-11-02) |
+| `listing-originals` (`SUPABASE_ORIGINAL_BUCKET`)                         | listing-photo staging originals                        | private; raster originals; the listing worker caps the bytes it decodes at 15 MB                                                                   |
+| `chat-files`                                                             | encrypted chat attachments                             | private; `application/octet-stream`; 25 MB — `docs/e2e-attachments.md`                                                                             |
+| `resume-files`                                                           | CV files                                               | private; PDF/Word — the resume module                                                                                                              |
 
 No entity map: the module owns no database tables. `listing_photos`, report `image_paths`, `feedback.image_paths` and the catalogue `icon`/`image` columns live in their owning modules; `FilesService` only derives paths and deletes objects.
 
@@ -31,10 +32,13 @@ Cross-cutting mechanisms: **none**. No transactional outbox and no BullMQ queue 
 
 `POST /api/v1/files/sign` (JWT) takes `{ filename, scope }` and returns `{ signedUrl, path, token, publicUrl }` for `{folder}/{uuid}-{safeName}`.
 
-| Scope                                                                                              | Folder                  |
-| -------------------------------------------------------------------------------------------------- | ----------------------- |
-| User scopes: `avatar`, `cover`, `listing`, `chat`, `report`                                        | `{scope}/{userId}/`     |
-| Staff scopes: `category`, `subcategory`, `brand`, `model`, `product`, `attribute`, `advertisement` | `{scope}/` (staff only) |
+| Scope                                                                                              | Folder                  | Bucket                        |
+| -------------------------------------------------------------------------------------------------- | ----------------------- | ----------------------------- |
+| `listing`                                                                                          | `listing/{userId}/`     | `listing-originals` (private) |
+| Other user scopes: `avatar`, `cover`, `chat`, `report`                                             | `{scope}/{userId}/`     | default (public)              |
+| Staff scopes: `category`, `subcategory`, `brand`, `model`, `product`, `attribute`, `advertisement` | `{scope}/` (staff only) | default (public)              |
+
+A `listing` sign response carries a staging `path` and an empty `publicUrl`; the client persists the path and the listing-photo worker derives the watermarked public derivatives later. Every other scope is unchanged: it signs the public bucket and keeps its URL.
 
 `DELETE /files` accepts up to 50 paths. Non-staff callers may delete only objects inside their own folders (`isOwnedPath` recognizes the five public-bucket user scopes and rejects `..` traversal); CV attachments live in the private `resume-files` bucket and are owned by the resume module's own service (`POST /resume/attachments/sign`).
 

@@ -240,9 +240,26 @@ export interface BackendAttributeRow {
 }
 
 export interface BackendListingPhoto {
-  url: string;
-  path: string;
+  id: string;
+  /** Public detail derivative. Null until a new photo is `ready`. */
+  url: string | null;
+  /** Public detail object path. Null until `ready`. */
+  path: string | null;
+  /** Private staging path. Public responses null it out. */
+  originalPath?: string | null;
+  /** Public card derivative (400 px long side). */
+  cardUrl: string | null;
+  /** Public mobile derivative (720 px long side). */
+  mobileUrl: string | null;
+  width: number | null;
+  height: number | null;
+  status: "processing" | "ready" | "failed" | "legacy";
   sort: number;
+  /**
+   * Owner-only short-lived signed URL of the private original clean bytes.
+   * The public API never includes it.
+   */
+  originalUrl?: string | null;
 }
 
 /** Trusted product spec page linked to a listing (embedded by the backend). */
@@ -645,7 +662,11 @@ export function toCardPost(l: BackendListing): Post {
     sellerUsername: l.sellerUsername ?? null,
     sellerVerifiedAccount: l.sellerVerifiedAccount ?? false,
     title: l.title,
-    images: l.photos.map((p) => p.url),
+    // Owner responses carry signed clean originals; everything public falls
+    // back to the surface-specific watermarked derivative.
+    images: l.photos
+      .map((p) => p.originalUrl ?? p.cardUrl ?? p.url)
+      .filter((url): url is string => !!url),
     // The listing price is the ORIGINAL; the discount applies on top — the
     // bold price is the final, the strikethrough is the original, and the
     // %-OFF / $-OFF badges derive from oldPrice − price.

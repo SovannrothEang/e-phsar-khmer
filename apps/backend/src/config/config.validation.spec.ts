@@ -9,6 +9,32 @@ const requiredEnvironment = {
   JWT_REFRESH_SECRET: 'fedcba9876543210',
 };
 
+describe('listing photo watermarks', () => {
+  it('defaults the private original bucket and canonical site URL', () => {
+    const env = validate({ ...requiredEnvironment });
+    expect(env.SUPABASE_ORIGINAL_BUCKET).toBe('listing-originals');
+    expect(env.PUBLIC_SITE_URL).toBe('https://phsarkhmer.com');
+  });
+
+  it('strips a trailing slash from the canonical site URL', () => {
+    expect(
+      validate({
+        ...requiredEnvironment,
+        PUBLIC_SITE_URL: 'https://www.localhost.com/',
+      }).PUBLIC_SITE_URL,
+    ).toBe('https://www.localhost.com');
+  });
+
+  it('refuses a non-URL PUBLIC_SITE_URL', () => {
+    expect(() =>
+      validate({
+        ...requiredEnvironment,
+        PUBLIC_SITE_URL: 'www.localhost.com',
+      }),
+    ).toThrow('PUBLIC_SITE_URL');
+  });
+});
+
 describe('outbox worker configuration', () => {
   it.each([
     ['OUTBOX_WORKER_CONCURRENCY', '0'],
