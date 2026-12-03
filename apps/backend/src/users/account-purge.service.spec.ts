@@ -120,6 +120,43 @@ describe('AccountPurgeService', () => {
     expect(db.delete).toHaveBeenCalledTimes(1);
   });
 
+  it('stops at the per-request cap even when more accounts are due', async () => {
+    const db = makeDb();
+    const rows = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `u${i}`,
+        profilePhotoUrl: null,
+        coverPhotoUrl: null,
+      }));
+    // More is due than the cap allows: a full 200-row batch, then the 50
+    // remaining under the cap.
+    selectReturns(db, [rows(200), rows(50)]);
+    db.delete.mockReturnValue({ where: () => Promise.resolve([]) });
+
+    const service = new AccountPurgeService(
+      db as never,
+      makeConfig() as never,
+      makeFiles() as never,
+    );
+
+    await expect(service.purgeDueAccounts(250)).resolves.toBe(250);
+    expect(db.delete).toHaveBeenCalledTimes(2);
+  });
+
+  it('does nothing when the cap is zero', async () => {
+    const db = makeDb();
+    selectReturns(db, [[]]);
+
+    const service = new AccountPurgeService(
+      db as never,
+      makeConfig() as never,
+      makeFiles() as never,
+    );
+
+    await expect(service.purgeDueAccounts(0)).resolves.toBe(0);
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
   it('arms no interval in the test environment', () => {
     const db = makeDb();
     selectReturns(db, [[]]);

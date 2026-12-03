@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Controller,
   Headers,
   HttpCode,
@@ -21,6 +22,14 @@ export interface InternalJobsSummary {
 }
 
 /**
+ * The most one authenticated request may remove. The timer path passes no
+ * limit (a sweep is housekeeping, not a request); this route passes this so a
+ * single HTTP call cannot turn into an unbounded delete. Whatever is left is
+ * still due on the next tick — the predicate is unchanged.
+ */
+export const MAX_ACCOUNTS_PER_REQUEST = 1000;
+
+/**
  * One authenticated tick of the housekeeping that otherwise runs on an
  * in-process timer: outbox retention and the account purge.
  *
@@ -31,10 +40,16 @@ export interface InternalJobsSummary {
  * is harmless because both sweeps are idempotent predicates (`deleted_at`
  * older than the window, `published` rows older than N days).
  *
- * Payment reconciliation is deliberately not here: it has its own route
- * (`POST /internal/payments/reconcile`) with a provider-specific summary.
+ * Bounded and honest: one call removes at most `MAX_ACCOUNTS_PER_REQUEST`
+ * accounts, and a call that overlaps a sweep already running answers 409
+ * instead of a 200 that claims work it did not do.
  *
- * Fail-closed: no configured secret means 503, never "run with no auth".
+ * Payment reconciliation is deliberately not here: it has its own route
+ * (`POST /internal/payments/reconcile`) and its own credential.
+ *
+ * Fail-closed: no configured `INTERNAL_JOBS_SECRET` means 503, never "run with
+ * no auth". The payment-reconcile secret is not accepted here — each internal
+ * route has its own value so a captured header cannot be replayed across them.
  * Route: POST /api/v1/internal/jobs/run
  */
 @ApiTags('internal')
@@ -59,7 +74,7 @@ export class InternalJobsController {
   async run(
     @Headers(SECRET_HEADER) received?: string,
   ): Promise<InternalJobsSummary> {
-    const expected = this.config.get<string>('internal.secret');
+    const expected = this.config.get<string>('internal.jobsSecret');
     if (!expected) {
       throw new ServiceUnavailableException({
         code: 'INTERNAL_JOBS_NOT_CONFIGURED',
@@ -72,14 +87,26 @@ export class InternalJobsController {
       throw new UnauthorizedException('Invalid internal secret');
     }
 
-    const outboxPurged = await this.retention.runOnce();
+    const outbox = await this.retention.runOnce();
+    if (outbox.status === 'already-running') {
+      // Answering 200 with `outboxPurged: 0` would read as "swept, nothing
+      // due" while another sweep is mid-flight. 409 says what actually
+      // happened; the pinger's next tick does the work.
+      throw new ConflictException({
+        code: 'OUTBOX_SWEEP_IN_FLIGHT',
+        message: 'An outbox retention sweep is already running; retry later.',
+      });
+    }
+
     // Throws on failure on purpose: a non-2xx is what tells the cron to retry,
     // and both sweeps are safe to run again.
-    const accountsPurged = await this.purge.purgeDueAccounts();
+    const accountsPurged = await this.purge.purgeDueAccounts(
+      MAX_ACCOUNTS_PER_REQUEST,
+    );
 
     this.logger.log(
-      `Internal job run: purged ${outboxPurged} outbox row(s), ${accountsPurged} account(s)`,
+      `Internal job run: purged ${outbox.purged} outbox row(s), ${accountsPurged} account(s)`,
     );
-    return { outboxPurged, accountsPurged };
+    return { outboxPurged: outbox.purged, accountsPurged };
   }
 }

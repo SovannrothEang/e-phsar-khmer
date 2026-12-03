@@ -113,11 +113,13 @@ export default () => {
       pendingAbandonMs: env.PAYMENT_PENDING_ABANDON_MS,
       latePaymentGraceMs: env.PAYMENT_LATE_PAYMENT_GRACE_MS,
     },
-    // Shared secret for the internal maintenance routes (payment reconcile,
-    // housekeeping jobs). One value, because they are one operator concern:
-    // "this caller may run server-side work".
+    // One credential per internal route, so a captured header for one route
+    // cannot drive the other. `secret` is the payment-reconcile value (the
+    // name the payment module reads); `jobsSecret` belongs to the housekeeping
+    // tick in `src/internal/`.
     internal: {
       secret: env.INTERNAL_RECONCILE_SECRET,
+      jobsSecret: env.INTERNAL_JOBS_SECRET,
     },
     abaPayway: {
       apiKey: env.ABA_PAYWAY_API_KEY,
