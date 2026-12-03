@@ -9,6 +9,7 @@ import {
 import { PaymentGatewayRegistryTag } from '../../../providers/payment-gateway-registry.provider';
 import type { ChargeResult } from '../../../providers/payment-gateway.types';
 import type { ProcessProviderEventJobData } from '../../../queue/payment-queue.types';
+import { canSettleLate } from '../../../reconciler/reconcile-policy';
 import {
   PaymentGatewayCallError,
   PaymentPersistenceError,
@@ -58,9 +59,16 @@ function nextTransactionStatus(
  *
  * A delivery for an attempt that is already resolved is normally a duplicate.
  * The exception is money that arrived after we gave up: when the attempt is
- * `failed` and the provider corroborates success (`reconcile()`, or ABA's
- * signature-verified webhook), it settles through `settleReconciledAttempt`
- * with reason `late_payment` rather than being ignored.
+ * `failed` with a *recoverable* failure code (the same set the reconcile loop
+ * revisits — see `canSettleLate`) and the provider corroborates success
+ * (`reconcile()`, or ABA's signature-verified webhook), it settles through
+ * `settleReconciledAttempt` with reason `late_payment` rather than being
+ * ignored. A non-recoverable failure (a decline, a config error) is never
+ * resurrected.
+ *
+ * A transaction that already reached `succeeded` is terminal: a later delivery
+ * is ignored without touching `completed_at` or appending a
+ * succeeded-to-succeeded history row.
  */
 export const processProviderEvent = Effect.fn('processProviderEvent')(
   function* (
@@ -97,6 +105,15 @@ export const processProviderEvent = Effect.fn('processProviderEvent')(
 
     const attempt = yield* findPaymentAttempt(event.paymentAttemptId);
     const transaction = yield* checkPayment(attempt.paymentTransactionId);
+
+    // The transaction is the aggregate: once it has settled, nothing a later
+    // delivery says can change it. Without this guard a late settlement of a
+    // failed attempt would rewrite `completed_at` and append a
+    // succeeded-to-succeeded history row.
+    if (transaction.status === 'succeeded') {
+      yield* settlePaymentProviderEvent({ id: event.id, status: 'ignored' });
+      return 'ignored_already_settled';
+    }
 
     const registry = yield* PaymentGatewayRegistryTag;
     let provider: ReturnType<typeof registry.resolve> | undefined;
@@ -152,8 +169,12 @@ export const processProviderEvent = Effect.fn('processProviderEvent')(
       // rejected a bad signature before this event row existed. For any other
       // provider a webhook alone is not enough: an unverified callback must
       // never resurrect a failed attempt.
+      //
+      // `canSettleLate` applies the *reconcile policy's* recoverability rule,
+      // so a genuine failure (declined card, config error) stays failed no
+      // matter what a webhook claims.
       const lateSuccess =
-        attempt.status === 'failed' &&
+        canSettleLate(attempt) &&
         outcome === 'succeeded' &&
         (reconciledResult !== undefined ||
           provider.trustsVerifiedWebhook === true);

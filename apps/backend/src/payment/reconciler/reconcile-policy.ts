@@ -24,14 +24,31 @@ export interface ReconcilableAttempt {
   failureCode: string | null;
 }
 
+/** Whether this failure code means "we gave up waiting", not "the provider said no". */
+export function isRecoverableFailureCode(failureCode: string | null): boolean {
+  return (RECOVERABLE_FAILURE_CODES as readonly string[]).includes(
+    failureCode ?? '',
+  );
+}
+
 /** Whether asking the provider about this attempt can still change anything. */
 export function isReconcilable(attempt: ReconcilableAttempt): boolean {
   if (attempt.status === 'pending') return true;
   return (
-    attempt.status === 'failed' &&
-    (RECOVERABLE_FAILURE_CODES as readonly string[]).includes(
-      attempt.failureCode ?? '',
-    )
+    attempt.status === 'failed' && isRecoverableFailureCode(attempt.failureCode)
+  );
+}
+
+/**
+ * Whether a success that arrives *after* we resolved this attempt may still
+ * settle it (the late-payment path in `processProviderEvent`). Deliberately
+ * the same recoverability rule the reconcile loop applies, minus `pending`:
+ * an attempt that is still pending settles through the normal path, not as a
+ * late payment, and a `succeeded` attempt has nothing left to settle.
+ */
+export function canSettleLate(attempt: ReconcilableAttempt): boolean {
+  return (
+    attempt.status === 'failed' && isRecoverableFailureCode(attempt.failureCode)
   );
 }
 

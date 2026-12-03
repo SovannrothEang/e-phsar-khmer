@@ -1,5 +1,6 @@
 import {
   RECOVERABLE_FAILURE_CODES,
+  canSettleLate,
   isPendingAbandoned,
   isReconcilable,
   nextTickDelayMs,
@@ -34,6 +35,53 @@ describe('isReconcilable', () => {
     expect(isReconcilable({ status: 'succeeded', failureCode: null })).toBe(
       false,
     );
+  });
+});
+
+describe('canSettleLate', () => {
+  it.each(RECOVERABLE_FAILURE_CODES)(
+    'settles a late success after a recoverable failure (%s)',
+    (failureCode) => {
+      expect(canSettleLate({ status: 'failed', failureCode })).toBe(true);
+    },
+  );
+
+  it.each([
+    'CHARGE_GATEWAY_ERROR', // no QR ever existed — nothing to late-settle
+    'PROVIDER_NOT_REGISTERED',
+    'GATEWAY_NOT_CONFIGURED',
+    'SOMETHING_ELSE',
+    null,
+  ])('never resurrects a genuine failure (%s)', (failureCode) => {
+    expect(canSettleLate({ status: 'failed', failureCode })).toBe(false);
+  });
+
+  it('never treats a pending or succeeded attempt as a late settlement', () => {
+    expect(canSettleLate({ status: 'pending', failureCode: null })).toBe(false);
+    expect(canSettleLate({ status: 'succeeded', failureCode: null })).toBe(
+      false,
+    );
+  });
+
+  it('is exactly the reconcile policy’s rule for every resolved attempt', () => {
+    const statuses = ['pending', 'succeeded', 'failed'] as const;
+    const failureCodes = [
+      ...RECOVERABLE_FAILURE_CODES,
+      'CHARGE_GATEWAY_ERROR',
+      'PROVIDER_NOT_REGISTERED',
+      'GATEWAY_NOT_CONFIGURED',
+      'SOMETHING_ELSE',
+      null,
+    ];
+
+    for (const status of statuses) {
+      for (const failureCode of failureCodes) {
+        const attempt = { status, failureCode };
+        expect(canSettleLate(attempt)).toBe(
+          status === 'failed' && isReconcilable(attempt),
+        );
+      }
+    }
   });
 });
 
