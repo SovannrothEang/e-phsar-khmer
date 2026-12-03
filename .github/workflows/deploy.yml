@@ -89,6 +89,21 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile --filter backend...
 
+      # The app checks this same schema on boot, but boot happens after the
+      # migrations below: a bad value would leave the new schema applied and
+      # the deploy crashlooping. Pull the production environment (the values
+      # the backend will actually boot with) and validate it first.
+      - name: Validate production configuration
+        env:
+          NODE_ENV: production
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npx --yes vercel@latest pull --yes --project="$VERCEL_PROJECT_ID" --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest env pull .env.production --environment=production --yes --token="$VERCEL_TOKEN"
+          pnpm --filter backend exec node --env-file=../../.env.production -r ts-node/register src/config/validate-boot.ts
+
       # Runs before the new code ships, so every migration must be safe for
       # the currently deployed code too (add columns/tables first; drop or
       # rename in a later release).

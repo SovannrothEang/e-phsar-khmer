@@ -2,7 +2,7 @@ import {
   assertRoleIsExported,
   backgroundProviders,
   resolveAppRole,
-  runsBackgroundWork,
+  runsQueueWorkers,
   wiredAppRole,
 } from './runtime-role';
 
@@ -44,18 +44,18 @@ describe('assertRoleIsExported', () => {
 
 describe('wiredAppRole', () => {
   it('drives the defaults, so the wiring and the guard cannot disagree', () => {
-    expect(runsBackgroundWork()).toBe(runsBackgroundWork(wiredAppRole));
+    expect(runsQueueWorkers()).toBe(runsQueueWorkers(wiredAppRole));
     expect(backgroundProviders(['a'])).toEqual(
       backgroundProviders(['a'], wiredAppRole),
     );
   });
 });
 
-describe('runsBackgroundWork', () => {
+describe('runsQueueWorkers', () => {
   it('is false only for the api role', () => {
-    expect(runsBackgroundWork('api')).toBe(false);
-    expect(runsBackgroundWork('worker')).toBe(true);
-    expect(runsBackgroundWork('all')).toBe(true);
+    expect(runsQueueWorkers('api')).toBe(false);
+    expect(runsQueueWorkers('worker')).toBe(true);
+    expect(runsQueueWorkers('all')).toBe(true);
   });
 });
 

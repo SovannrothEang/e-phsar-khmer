@@ -30,9 +30,9 @@ const baseEnvSchema = z.object({
   DATABASE_URL: z.string().refine((v) => v.startsWith('postgres'), {
     message: 'DATABASE_URL must start with postgres',
   }),
-  // Which shape this process runs: `api` serves HTTP and starts no BullMQ
-  // worker or background timer, `worker` is the same app plus those (it still
-  // serves HTTP, with a worker-sized pool), `all` is both — the default, and
+  // Which shape this process runs: `api` serves HTTP, starts no BullMQ worker
+  // and does not purge accounts; `worker` is the same app plus those (it still
+  // serves HTTP, with a worker-sized pool); `all` is both — the default, and
   // the single-process behaviour every local run and deploy had before this
   // switch existed.
   //
@@ -280,6 +280,14 @@ function missingSmsCredentials(env: EnvConfig): string[] {
   return SMS_CREDENTIAL_KEYS.filter((key) => !env[key]);
 }
 
+/** Splits `FRONTEND_ORIGINS` into the origins CORS actually allows. */
+export function parseFrontendOrigins(value: string): string[] {
+  return value
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
 const envSchema = baseEnvSchema.superRefine((env, ctx) => {
   // A fixed OTP accepted for every phone is a dev convenience, but the
   // password-reset flow turns it into an account-takeover primitive: anyone
@@ -306,6 +314,22 @@ const envSchema = baseEnvSchema.superRefine((env, ctx) => {
         message: `OTP_PROVIDER=plasgate requires ${missing.join(', ')} so codes can be delivered`,
       });
     }
+  }
+
+  // `origin: true` with credentials on grants every site a logged-in context,
+  // so an empty list is tolerable only while developing against arbitrary
+  // localhost ports. In production it means a forgotten env var, and booting
+  // on it would silently open the API to any origin.
+  if (
+    env.NODE_ENV === 'production' &&
+    parseFrontendOrigins(env.FRONTEND_ORIGINS).length === 0
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['FRONTEND_ORIGINS'],
+      message:
+        'FRONTEND_ORIGINS must list the allowed browser origins in production: CORS with credentials cannot default to every origin. Set it to a comma-separated list, e.g. "https://phsarkhmer.com".',
+    });
   }
 
   // One secret for both token types would let a long-lived refresh token be

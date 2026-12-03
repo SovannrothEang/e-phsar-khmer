@@ -1,4 +1,4 @@
-import { validate } from './config.validation';
+import { parseFrontendOrigins, validate } from './config.validation';
 
 const requiredEnvironment = {
   SUPABASE_URL: 'https://example.supabase.co',
@@ -86,6 +86,7 @@ describe('OTP_PROVIDER=plasgate credentials', () => {
         NODE_ENV: 'production',
         OTP_PROVIDER: 'plasgate',
         ...smsCredentials,
+        FRONTEND_ORIGINS: 'https://phsarkhmer.com',
       }),
     ).toMatchObject({ OTP_PROVIDER: 'plasgate', ...smsCredentials });
   });
@@ -96,6 +97,7 @@ describe('OTP_PROVIDER=plasgate credentials', () => {
         ...requiredEnvironment,
         NODE_ENV: 'production',
         OTP_PROVIDER: 'supabase',
+        FRONTEND_ORIGINS: 'https://phsarkhmer.com',
       }),
     ).toMatchObject({ OTP_PROVIDER: 'supabase' });
   });
@@ -121,6 +123,51 @@ describe('PAYMENT_RECONCILE_PROVIDERS', () => {
     expect(
       validate({ ...requiredEnvironment }).PAYMENT_RECONCILE_PROVIDERS,
     ).toBe('bakong,aba_payway');
+  });
+});
+
+describe('FRONTEND_ORIGINS', () => {
+  it('refuses a production boot with an empty list — CORS would reflect every origin', () => {
+    expect(() =>
+      validate({
+        ...requiredEnvironment,
+        NODE_ENV: 'production',
+        OTP_PROVIDER: 'supabase',
+      }),
+    ).toThrow(
+      'FRONTEND_ORIGINS must list the allowed browser origins in production',
+    );
+  });
+
+  it('treats a list of nothing but separators as empty in production', () => {
+    expect(() =>
+      validate({
+        ...requiredEnvironment,
+        NODE_ENV: 'production',
+        OTP_PROVIDER: 'supabase',
+        FRONTEND_ORIGINS: ' , ',
+      }),
+    ).toThrow('FRONTEND_ORIGINS');
+  });
+
+  it('accepts a comma-separated production list', () => {
+    const env = validate({
+      ...requiredEnvironment,
+      NODE_ENV: 'production',
+      OTP_PROVIDER: 'supabase',
+      FRONTEND_ORIGINS: 'https://phsarkhmer.com, https://www.phsarkhmer.com',
+    });
+
+    expect(parseFrontendOrigins(env.FRONTEND_ORIGINS)).toEqual([
+      'https://phsarkhmer.com',
+      'https://www.phsarkhmer.com',
+    ]);
+  });
+
+  it('leaves an empty list alone outside production, where localhost ports vary', () => {
+    expect(validate({ ...requiredEnvironment })).toMatchObject({
+      FRONTEND_ORIGINS: '',
+    });
   });
 });
 
