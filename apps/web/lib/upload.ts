@@ -78,10 +78,13 @@ export function targetDimensions(
 /**
  * Whether a picked file has to be re-encoded.
  *
- * - over the long-side cap: yes (resize)
- * - already WebP and inside the cap: no (a second lossy pass only loses
- *   quality, and the file is already the format the optimizer prefers)
- * - anything else: yes, to WebP, when the browser can encode it
+ * - the browser cannot encode WebP: never (the original is the only safe bet)
+ * - a GIF: never — the canvas draws only its first frame, so re-encoding
+ *   would drop the animation the user picked. An oversized GIF is stored as
+ *   is, keeping its format and its animation.
+ * - over the long-side cap: yes (a resize forces a re-encode anyway)
+ * - anything already inside the cap: no — the upload keeps the format it
+ *   arrived in; a second lossy pass only loses quality
  */
 export function shouldReencode(input: {
   width: number;
@@ -90,8 +93,7 @@ export function shouldReencode(input: {
   canEncodeWebp: boolean;
 }): boolean {
   const { width, height, mime, canEncodeWebp } = input;
-  const oversized = Math.max(width, height) > MAX_STORED_LONG_SIDE;
   if (!canEncodeWebp) return false;
-  if (mime === "image/webp") return oversized;
-  return true;
+  if (mime === "image/gif") return false;
+  return Math.max(width, height) > MAX_STORED_LONG_SIDE;
 }
