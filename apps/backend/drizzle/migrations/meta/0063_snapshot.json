@@ -1,6 +1,6 @@
 {
-  "id": "a8bc48e5-375d-4860-aeec-ae3d61988fbb",
-  "prevId": "c65735b3-60b1-4e89-b808-6f41b0270271",
+  "id": "e1dd3ac5-bf09-499c-824a-3b013e91e625",
+  "prevId": "84b1a34c-4864-41da-8dca-c827dc4ea6cc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6713,12 +6713,6 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "image": {
-          "name": "image",
-          "type": "varchar(500)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "spec_groups": {
           "name": "spec_groups",
           "type": "jsonb",
@@ -10419,7 +10413,8 @@
         "received",
         "processed",
         "ignored",
-        "failed"
+        "failed",
+        "exhausted"
       ]
     },
     "payment.payment_log_level": {

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '../../db/drizzle.provider';
 import type { DbClient } from '../../db/drizzle.provider';
 import { outboxEvents } from '../../db/schema/outbox.schema';
@@ -21,9 +21,17 @@ export const STALE_PROVIDER_EVENT_MS = 5 * 60 * 1000;
  * minutes gives each attempt a realistic chance to drain first.
  */
 export const PROVIDER_EVENT_REDRIVE_INTERVAL_MS = 5 * 60 * 1000;
-/** Most stale events looked at per sweep; each one costs one outbox insert. */
+/** Most stale events looked at per page; each one costs one outbox insert. */
 export const PROVIDER_EVENT_REDRIVE_BATCH = 20;
-/** Re-drives a single event gets before it is left for an operator. */
+/**
+ * Pages one sweep may walk. Marking a page `exhausted` takes it out of the
+ * next sweep's read, but one sweep that stopped there would still make a
+ * fresh event wait a full interval behind every twenty burnt rows. Walking a
+ * bounded number of pages lets a single sweep pass two hundred rows while
+ * capping the outbox inserts one run can issue.
+ */
+export const PROVIDER_EVENT_REDRIVE_MAX_PAGES = 10;
+/** Re-drives a single event gets before it is marked exhausted. */
 export const MAX_PROVIDER_EVENT_REDRIVES = 3;
 /**
  * Ingestion rows live this long. The dedupe guarantee on
@@ -74,9 +82,14 @@ export interface ProviderEventSweepResult {
  * `receivePaymentProviderEvent` is deliberately not reused: it dedupes on
  * (provider, providerEventId) and would no-op on the existing row.
  *
- * The row stays `received` throughout. That is the state `processProviderEvent`
- * acts on; nothing would consume a "redriving" status, and retention deletes
- * the row at 30 days whether or not the re-drives worked.
+ * The row stays `received` while there is budget left — that is the state
+ * `processProviderEvent` acts on, so nothing else would consume a
+ * "redriving" status. Once the budget is spent the sweep marks it `exhausted`:
+ * that one mark ends the starvation, because the sweep only reads `received`
+ * rows and retention treats `exhausted` like every other terminal status. A
+ * row is only marked once its final re-drive is older than the stale window,
+ * so the job that re-drive published has had its whole budget to settle the
+ * row first.
  *
  * A re-drive is a duplicate delivery, not a mutex: if the original job was
  * merely slow, both run. Settlement is idempotent and version-guarded, so the
@@ -126,26 +139,82 @@ export class ProviderEventRedrive {
     return result;
   }
 
+  /**
+   * Walks stale `received` events oldest-first, one bounded page at a time,
+   * so a run reaches a fresh event even when older burnt rows sit in front of
+   * it. The page cursor is `(receivedAt, id)`: a row that is skipped this
+   * sweep (its re-drive is still queued) must not be read again by the same
+   * sweep, or a full page of those would loop forever.
+   */
   private async redriveStaleEvents(
     now: number,
   ): Promise<Pick<ProviderEventSweepResult, 'redriven' | 'exhausted'>> {
-    const stale = await this.db
-      .select({ id: paymentProviderEvents.id })
-      .from(paymentProviderEvents)
-      .where(
-        and(
-          eq(paymentProviderEvents.status, 'received'),
-          lt(
-            paymentProviderEvents.receivedAt,
-            new Date(now - STALE_PROVIDER_EVENT_MS),
+    const cutoff = new Date(now - STALE_PROVIDER_EVENT_MS);
+    let cursor: { receivedAt: Date; id: string } | undefined;
+    let redriven = 0;
+    let exhausted = 0;
+
+    for (let page = 0; page < PROVIDER_EVENT_REDRIVE_MAX_PAGES; page++) {
+      const stale = await this.db
+        .select({
+          id: paymentProviderEvents.id,
+          receivedAt: paymentProviderEvents.receivedAt,
+        })
+        .from(paymentProviderEvents)
+        .where(
+          and(
+            eq(paymentProviderEvents.status, 'received'),
+            lt(paymentProviderEvents.receivedAt, cutoff),
+            cursor
+              ? or(
+                  gt(paymentProviderEvents.receivedAt, cursor.receivedAt),
+                  and(
+                    eq(paymentProviderEvents.receivedAt, cursor.receivedAt),
+                    gt(paymentProviderEvents.id, cursor.id),
+                  ),
+                )
+              : undefined,
           ),
-        ),
-      )
-      .orderBy(asc(paymentProviderEvents.receivedAt))
-      .limit(PROVIDER_EVENT_REDRIVE_BATCH);
+        )
+        .orderBy(
+          asc(paymentProviderEvents.receivedAt),
+          asc(paymentProviderEvents.id),
+        )
+        .limit(PROVIDER_EVENT_REDRIVE_BATCH);
 
-    if (stale.length === 0) return { redriven: 0, exhausted: 0 };
+      if (stale.length === 0) break;
 
+      const pageResult = await this.redrivePage(stale, now);
+      redriven += pageResult.redriven;
+      exhausted += pageResult.exhausted;
+
+      // A short page means the stale set was covered; a full one may have
+      // more behind it.
+      if (stale.length < PROVIDER_EVENT_REDRIVE_BATCH) break;
+      const last = stale[stale.length - 1];
+      cursor = { receivedAt: last.receivedAt, id: last.id };
+    }
+
+    if (redriven > 0) {
+      this.logger.log(`Re-driven ${redriven} stale provider event(s)`);
+      // The enqueue is committed; wake the dispatcher instead of waiting for
+      // its poll fallback. Same call the webhook path makes after commit.
+      this.outbox.wakeupAfterCommit();
+    }
+    if (exhausted > 0) {
+      this.logger.warn(
+        `Marked ${exhausted} provider event(s) exhausted after ${MAX_PROVIDER_EVENT_REDRIVES} re-drives`,
+      );
+    }
+
+    return { redriven, exhausted };
+  }
+
+  /** One page of stale events: decide, re-drive, and mark what is spent. */
+  private async redrivePage(
+    stale: { id: string; receivedAt: Date }[],
+    now: number,
+  ): Promise<Pick<ProviderEventSweepResult, 'redriven' | 'exhausted'>> {
     // One query for the whole batch: which attempt number the previous
     // re-drives reached, and whether the newest one is still waiting to be
     // published. The attempt number comes from the dedupe key, not a column.
@@ -154,6 +223,7 @@ export class ProviderEventRedrive {
         eventId: outboxEvents.aggregateId,
         status: outboxEvents.status,
         dedupeKey: outboxEvents.dedupeKey,
+        createdAt: outboxEvents.createdAt,
       })
       .from(outboxEvents)
       .where(
@@ -167,9 +237,12 @@ export class ProviderEventRedrive {
         ),
       )
       .orderBy(asc(outboxEvents.createdAt))
-      .limit(PROVIDER_EVENT_REDRIVE_BATCH * MAX_PROVIDER_EVENT_REDRIVES);
+      .limit(stale.length * MAX_PROVIDER_EVENT_REDRIVES);
 
-    const progress = new Map<string, { attempt: number; status: string }>();
+    const progress = new Map<
+      string,
+      { attempt: number; status: string; createdAt: Date }
+    >();
     for (const row of prior) {
       const attempt = Number.parseInt(
         row.dedupeKey?.split(':').pop() ?? '',
@@ -178,12 +251,16 @@ export class ProviderEventRedrive {
       if (!Number.isFinite(attempt)) continue;
       const current = progress.get(row.eventId);
       if (!current || attempt > current.attempt) {
-        progress.set(row.eventId, { attempt, status: row.status });
+        progress.set(row.eventId, {
+          attempt,
+          status: row.status,
+          createdAt: row.createdAt,
+        });
       }
     }
 
     let redriven = 0;
-    let exhausted = 0;
+    const spent: string[] = [];
     for (const event of stale) {
       const previous = progress.get(event.id);
 
@@ -197,8 +274,13 @@ export class ProviderEventRedrive {
       }
 
       if (previous && previous.attempt >= MAX_PROVIDER_EVENT_REDRIVES) {
-        exhausted += 1;
-        this.logExhausted(event.id);
+        // Only once the last re-drive is past the same stale window the first
+        // one had to clear: until then its job may still be queued, and
+        // marking the row now would make `processProviderEvent` skip it.
+        if (now - previous.createdAt.getTime() < STALE_PROVIDER_EVENT_MS) {
+          continue;
+        }
+        spent.push(event.id);
         continue;
       }
 
@@ -223,19 +305,39 @@ export class ProviderEventRedrive {
       }
     }
 
-    if (redriven > 0) {
-      this.logger.log(`Re-driven ${redriven} stale provider event(s)`);
-      // The enqueue is committed; wake the dispatcher instead of waiting for
-      // its poll fallback. Same call the webhook path makes after commit.
-      this.outbox.wakeupAfterCommit();
-    }
-    if (exhausted > 0) {
-      this.logger.warn(
-        `${exhausted} provider event(s) remain stuck after ${MAX_PROVIDER_EVENT_REDRIVES} re-drives`,
-      );
-    }
+    const exhausted = spent.length > 0 ? await this.markExhausted(spent) : 0;
 
     return { redriven, exhausted };
+  }
+
+  /**
+   * Writes the terminal mark for a whole page in one statement. Guarded on
+   * `received` so a row that settled between the page read and this update is
+   * not dragged back to a dead letter; the rows that lost that race are
+   * simply not counted. Never throws — a failed mark costs a re-read next
+   * sweep, not the sweep.
+   */
+  private async markExhausted(eventIds: string[]): Promise<number> {
+    try {
+      const marked = await this.db
+        .update(paymentProviderEvents)
+        .set({ status: 'exhausted', processedAt: new Date() })
+        .where(
+          and(
+            inArray(paymentProviderEvents.id, eventIds),
+            eq(paymentProviderEvents.status, 'received'),
+          ),
+        )
+        .returning({ id: paymentProviderEvents.id });
+      for (const row of marked) this.logExhausted(row.id);
+      return marked.length;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Could not mark ${eventIds.length} provider event(s) exhausted: ${message}`,
+      );
+      return 0;
+    }
   }
 
   /** One error line per event, ever (within this process); payload never read. */
@@ -248,7 +350,7 @@ export class ProviderEventRedrive {
     }
     this.exhaustedLogged.add(eventId);
     this.logger.error(
-      `Provider event ${eventId} is still 'received' after ${MAX_PROVIDER_EVENT_REDRIVES} re-drives; leaving it for manual review`,
+      `Provider event ${eventId} is 'exhausted' after ${MAX_PROVIDER_EVENT_REDRIVES} re-drives; leaving it for manual review`,
     );
   }
 
@@ -257,6 +359,10 @@ export class ProviderEventRedrive {
    * in batches, binding the window to the database clock (the same rule the
    * outbox retention sweep uses). `skip locked` keeps concurrent sweepers from
    * queueing behind each other. Never throws.
+   *
+   * `status <> 'received'` is the retention rule, so the `exhausted` mark is
+   * what makes a burnt row deletable: it is terminal evidence for the dedupe
+   * window, not an immortal row.
    */
   private async purgeOldEvents(): Promise<number> {
     let total = 0;
