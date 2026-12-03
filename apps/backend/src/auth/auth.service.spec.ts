@@ -10,7 +10,7 @@ import { plainToInstance } from 'class-transformer';
 import { AuthService } from './auth.service';
 import { LoginLockoutService } from './login-lockout.service';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
-import type { UserRow } from '../db/schema/users.schema';
+import { users, type UserRow } from '../db/schema/users.schema';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
 jest.mock('bcrypt');
@@ -1073,7 +1073,7 @@ describe('AuthService verifyPhoneOtp + requestLoginOtp', () => {
           token: '000000',
           password: 'wrong-pass',
         }),
-      ).rejects.toThrow('INVALID_CREDENTIALS');
+      ).rejects.toThrow(new UnauthorizedException('Invalid or expired OTP'));
       expect(supabase.verifyOtp).not.toHaveBeenCalled();
       expect(db.insert).not.toHaveBeenCalled();
     });
@@ -1465,7 +1465,7 @@ describe('AuthService verifyPhoneOtp + requestLoginOtp', () => {
           token: '000000',
           password: 'wrong-pass',
         }),
-      ).rejects.toThrow('INVALID_CREDENTIALS');
+      ).rejects.toThrow(new UnauthorizedException('Invalid or expired OTP'));
       expect(supabase.verifyOtp).not.toHaveBeenCalled();
       expect(db.update).not.toHaveBeenCalled();
     });
@@ -3181,7 +3181,10 @@ describe('AuthService phone OTP (provider switch)', () => {
     });
   }
 
-  function build(provider: 'plasgate' | 'supabase') {
+  function build(
+    provider: 'plasgate' | 'supabase',
+    lockout: LoginLockoutService = makeLockout(),
+  ) {
     const db = makeDb();
     const otpService = makeOtpService();
     const otpSender = makeOtpSender();
@@ -3201,7 +3204,7 @@ describe('AuthService phone OTP (provider switch)', () => {
       otpService as never,
       otpSender as never,
       { notify: jest.fn() } as never,
-      makeLockout() as never,
+      lockout as never,
     );
     return { db, service, otpService, otpSender, supabase };
   }
@@ -3513,7 +3516,7 @@ describe('AuthService phone OTP (provider switch)', () => {
       },
     );
 
-    it('wrong password never calls OtpService.verify (no attempt burnt)', async () => {
+    it('wrong password answers the same refusal and never calls OtpService.verify (no attempt burnt)', async () => {
       const { db, service, otpService } = build('plasgate');
       selects(db, (n) =>
         n === 2 ? [makeUser({ primaryPhone: PHONE, passwordHash: 'h' })] : [],
@@ -3525,7 +3528,7 @@ describe('AuthService phone OTP (provider switch)', () => {
           token: '123456',
           password: 'bad',
         }),
-      ).rejects.toThrow('INVALID_CREDENTIALS');
+      ).rejects.toThrow(new UnauthorizedException('Invalid or expired OTP'));
       expect(otpService.verify).not.toHaveBeenCalled();
     });
 
@@ -3652,6 +3655,183 @@ describe('AuthService phone OTP (provider switch)', () => {
         password: 'password123',
       });
       expect(res.user.id).toBe(existing.id);
+    });
+
+    describe('lockout on a wrong password', () => {
+      async function verifyError(
+        service: AuthService,
+        password: string,
+      ): Promise<HttpException> {
+        const err = await service
+          .verifyPhoneOtp({ phone: PHONE, token: '000000', password })
+          .then(
+            () => null,
+            (e: unknown) => e,
+          );
+        if (!(err instanceof HttpException)) {
+          throw err instanceof Error
+            ? err
+            : new Error('expected the verify to be refused');
+        }
+        return err;
+      }
+
+      /**
+       * Answers by table, not by call count: one verify queries the ban list and
+       * then the account, so a test that keeps failing must not have to count
+       * selects across attempts.
+       */
+      function rows(
+        db: ReturnType<typeof makeDb>,
+        accounts: UserRow[],
+        banned = false,
+      ) {
+        db.select.mockImplementation(() => ({
+          from: (table: unknown) => ({
+            where: () => ({
+              limit: () =>
+                Promise.resolve(
+                  table === users ? accounts : banned ? [{ id: 'ban' }] : [],
+                ),
+            }),
+          }),
+        }));
+      }
+
+      const owner = () =>
+        makeUser({ primaryPhone: PHONE, passwordHash: '$2b$10$hash' });
+
+      it('locks the phone after five wrong passwords, exactly like the password step', async () => {
+        (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+        const redis = new FakeLockoutRedis();
+        const { db, service, otpService } = build(
+          'plasgate',
+          makeLockout(redis),
+        );
+        rows(db, [owner()]);
+
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await expect(
+            service.verifyPhoneOtp({
+              phone: PHONE,
+              token: '000000',
+              password: 'wrong-pass',
+            }),
+          ).rejects.toThrow(
+            new UnauthorizedException('Invalid or expired OTP'),
+          );
+        }
+
+        const locked = await verifyError(service, 'wrong-pass');
+        expect(locked.getStatus()).toBe(429);
+        expect(locked.getResponse()).toMatchObject({
+          code: 'ACCOUNT_LOCKED',
+          retryAfterSeconds: 60,
+        });
+
+        // The lock is enforced before any credential work, so a locked phone
+        // can neither keep guessing nor keep burning OTP attempts.
+        const compareCalls = (bcrypt.compare as jest.Mock).mock.calls.length;
+        const otpCalls = otpService.verify.mock.calls.length;
+        await verifyError(service, 'wrong-pass');
+        expect((bcrypt.compare as jest.Mock).mock.calls.length).toBe(
+          compareCalls,
+        );
+        expect(otpService.verify.mock.calls.length).toBe(otpCalls);
+
+        // The lock expires on its own, like the password step's.
+        redis.advance(60_000);
+        expect((await verifyError(service, 'wrong-pass')).getStatus()).toBe(
+          401,
+        );
+      });
+
+      it('answers a wrong password exactly like a rejected code (no password oracle)', async () => {
+        // The password is compared BEFORE the code, so a distinct body here
+        // would tell a caller holding no valid code whether a password is
+        // right. Both failures must be indistinguishable.
+        (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+        const withAccount = build('plasgate');
+        rows(withAccount.db, [owner()]);
+        const wrongPassword = await verifyError(
+          withAccount.service,
+          'wrong-pass',
+        );
+
+        (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+        const noAccount = build('plasgate');
+        rows(noAccount.db, []);
+        noAccount.otpService.verify.mockResolvedValue({ status: 'invalid' });
+        const rejectedCode = await verifyError(
+          noAccount.service,
+          'password123',
+        );
+
+        expect(wrongPassword.getStatus()).toBe(401);
+        expect(wrongPassword.getResponse()).toEqual({
+          statusCode: 401,
+          message: 'Invalid or expired OTP',
+          error: 'Unauthorized',
+        });
+        expect(wrongPassword.getResponse()).toEqual(rejectedCode.getResponse());
+      });
+
+      it('counts an unknown phone the same way, so the 429 is not an existence oracle', async () => {
+        (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+
+        const known = build('plasgate');
+        rows(known.db, [owner()]);
+        const unknown = build('plasgate');
+        rows(unknown.db, []);
+        unknown.otpService.verify.mockResolvedValue({ status: 'invalid' });
+
+        expect(
+          (await verifyError(unknown.service, 'password123')).getResponse(),
+        ).toEqual(
+          (await verifyError(known.service, 'wrong-pass')).getResponse(),
+        );
+
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await verifyError(known.service, 'wrong-pass');
+          await verifyError(unknown.service, 'password123');
+        }
+
+        const knownLocked = await verifyError(known.service, 'wrong-pass');
+        const unknownLocked = await verifyError(unknown.service, 'password123');
+        expect(knownLocked.getStatus()).toBe(429);
+        expect(unknownLocked.getStatus()).toBe(429);
+        expect(unknownLocked.getResponse()).toEqual(knownLocked.getResponse());
+      });
+
+      it('resets the counter after a successful verify', async () => {
+        const user = owner();
+        const { db, service, otpService } = build('plasgate');
+        rows(db, [user]);
+        captureUpdates(db);
+        mockInsert(db, user);
+
+        (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+        for (let attempt = 0; attempt < 4; attempt++) {
+          await verifyError(service, 'wrong-pass');
+        }
+
+        (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+        otpService.verify.mockResolvedValue({ status: 'ok', purpose: 'login' });
+        await service.verifyPhoneOtp({
+          phone: PHONE,
+          token: '123456',
+          password: 'password123',
+        });
+
+        // Four fresh failures are still short of the tier: the earlier four
+        // were cleared by the successful verify, not carried over.
+        (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+        for (let attempt = 0; attempt < 4; attempt++) {
+          expect((await verifyError(service, 'wrong-pass')).getStatus()).toBe(
+            401,
+          );
+        }
+      });
     });
   });
 
