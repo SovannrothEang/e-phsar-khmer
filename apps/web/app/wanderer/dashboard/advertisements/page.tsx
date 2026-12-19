@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import DbImage, { NoImageCell } from "@/components/common/DbImage";
 import { ImageUpload } from "@/components/dashboard/image-upload";
 import { Button } from "@/components/ui/button";
@@ -85,9 +85,14 @@ function BannerThumb({ banner }: { banner: AdminAdvertisement }) {
 
 export default function AdvertisementsPage() {
   const queryClient = useQueryClient();
-  const { data: banners = [], isLoading } = useQuery({
+  const {
+    data: banners = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["admin", "advertisements"],
     queryFn: getAdvertisements,
+    retry: false,
   });
 
   const [formOpen, setFormOpen] = useState(false);
@@ -274,6 +279,24 @@ export default function AdvertisementsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openEdit/toggleActive only call stable setters + the actions
     [],
   );
+
+  if (isError) {
+    return (
+      <AdminPage
+        title="Advertisements"
+        description="Banners shown on the storefront."
+      >
+        <AdminTable
+          columns={columns}
+          rows={[]}
+          rowKey={(banner) => banner.id}
+          emptyIcon={ShieldAlert}
+          emptyTitle="Couldn't load banners"
+          emptyHint="Advertisements are managed by super admins. If you should have access, sign in again or retry."
+        />
+      </AdminPage>
+    );
+  }
 
   return (
     <>

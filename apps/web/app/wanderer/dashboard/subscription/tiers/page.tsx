@@ -9,6 +9,7 @@ import {
   AdminSearch,
   AdminTable,
   EntityChip,
+  TierBadge,
   RowActions,
   type AdminColumn,
 } from "@/components/dashboard/admin-table";
@@ -181,11 +182,7 @@ export default function TiersPage() {
       key: "tier",
       header: "Tier",
       sortValue: (row) => TIER_LABEL[row.tier],
-      cell: (row) => (
-        <Badge className="bg-[#00a0e9]/10 text-[#00a0e9]">
-          {TIER_LABEL[row.tier]}
-        </Badge>
-      ),
+      cell: (row) => <TierBadge tier={row.tier} />,
     },
     {
       key: "group",

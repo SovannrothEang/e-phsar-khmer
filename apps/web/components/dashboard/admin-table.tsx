@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -40,6 +40,7 @@ import {
 import DbImage from "@/components/common/DbImage";
 import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+import { TIER_LABEL } from "@/lib/subscription-admin";
 
 /**
  * The shared admin table. Pages declare columns; the table owns sorting,
@@ -79,6 +80,7 @@ export function AdminTable<T>({
   isLoading = false,
   emptyTitle = "Nothing here yet",
   emptyHint,
+  emptyIcon: EmptyIcon = Search,
   pageSize,
   initialSort,
   resetKey,
@@ -90,6 +92,8 @@ export function AdminTable<T>({
   isLoading?: boolean;
   emptyTitle?: string;
   emptyHint?: ReactNode;
+  /** Defaults to a magnifying glass; pass the entity's own icon when the table is not search-driven. */
+  emptyIcon?: ComponentType<{ className?: string }>;
   /** Omit to render every row without the pagination footer. */
   pageSize?: number;
   initialSort?: SortState;
@@ -230,7 +234,7 @@ export function AdminTable<T>({
             <TableRow>
               <TableCell colSpan={columns.length} className="h-32 text-center">
                 <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <Search className="size-8" />
+                  <EmptyIcon className="size-8" />
                   <p>{emptyTitle}</p>
                   {emptyHint ? (
                     <p className="type-body-sm">{emptyHint}</p>
@@ -257,7 +261,9 @@ export function AdminTable<T>({
           )}
         </TableBody>
       </Table>
-      {serverPagination ? (
+      {serverPagination &&
+      serverPagination.total > 0 &&
+      serverPagination.totalPages > 1 ? (
         <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="type-body-sm text-muted-foreground">
             {serverPagination.total} {serverPagination.totalLabel ?? "rows"}
@@ -317,7 +323,7 @@ export function AdminTable<T>({
             </div>
           </div>
         </div>
-      ) : paginated ? (
+      ) : paginated && sorted.length > PAGE_SIZES[0] ? (
         <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 type-body-sm text-muted-foreground">
             <span>Rows per page</span>
@@ -565,11 +571,33 @@ export function EntityChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded px-2 py-0.5 type-body-sm text-sky-700 dark:text-sky-300",
-        tone === "category" ? "bg-sky-500/15" : "bg-sky-500/10",
+        "inline-flex items-center whitespace-nowrap rounded px-2 py-0.5 type-body-sm",
+        tone === "category"
+          ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+          : "bg-violet-500/10 text-violet-700 dark:text-violet-300",
       )}
     >
       {children}
+    </span>
+  );
+}
+
+const TIER_STYLE = {
+  bronze: "bg-amber-700/15 text-amber-800 dark:text-amber-400",
+  silver: "bg-slate-400/20 text-slate-700 dark:text-slate-300",
+  gold: "bg-yellow-400/25 text-yellow-800 dark:text-yellow-300",
+} as const;
+
+/** Bronze / Silver / Gold, each in its own metal so the tier reads at a glance. */
+export function TierBadge({ tier }: { tier: keyof typeof TIER_STYLE }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 type-body-sm font-medium",
+        TIER_STYLE[tier],
+      )}
+    >
+      {TIER_LABEL[tier]}
     </span>
   );
 }

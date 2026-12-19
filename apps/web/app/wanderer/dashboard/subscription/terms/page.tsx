@@ -9,6 +9,7 @@ import {
   AdminSearch,
   AdminTable,
   EntityChip,
+  TierBadge,
   RowActions,
   type AdminColumn,
 } from "@/components/dashboard/admin-table";
@@ -237,9 +238,7 @@ export default function TermsPage() {
       cell: (row) => {
         const tier = tierOf(row.packageId);
         return tier ? (
-          <Badge className="bg-[#00a0e9]/10 text-[#00a0e9]">
-            {TIER_LABEL[tier]}
-          </Badge>
+          <TierBadge tier={tier} />
         ) : (
           <span className="text-muted-foreground">—</span>
         );
