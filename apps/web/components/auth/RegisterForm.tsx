@@ -11,12 +11,12 @@ import {
 } from "@/lib/otp-registration";
 import { Link, useRouter } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
-import { FieldGroup, FieldSeparator } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { registerSchema } from "@/schemas/register";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/components/form/hooks";
-import { FaTelegramPlane } from "react-icons/fa";
+import { AuthShell } from "@/components/auth/AuthShell";
 
 type FormData = z.infer<typeof registerSchema>;
 
@@ -137,81 +137,78 @@ export function RegisterForm() {
   }, [form]);
 
   return (
-    <div className="container px-4 mx-auto my-6 pb-30">
-      <div className="w-full max-w-[580px] mx-auto bg-card rounded-sm shadow-sm border border-border p-8">
-        <div className="mb-6">
-          <h1 className="type-page-title text-center mb-4 text-foreground">
-            Register to post free ad
-          </h1>
-          <FieldSeparator />
-        </div>
+    <AuthShell
+      title="Register to post free ad"
+      footer={
+        <>
+          Already have an account? <Link href="/login">Login</Link>
+        </>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmit();
+        }}
+      >
+        <FieldGroup>
+          <form.AppField name="firstName">
+            {(field) => <field.Input label="First Name" required={true} />}
+          </form.AppField>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
-            <form.AppField name="firstName">
-              {(field) => <field.Input label="First Name" required={true} />}
-            </form.AppField>
+          <form.AppField name="lastName">
+            {(field) => <field.Input label="Last Name" required={true} />}
+          </form.AppField>
 
-            <form.AppField name="lastName">
-              {(field) => <field.Input label="Last Name" required={true} />}
-            </form.AppField>
-
-            <form.AppField name="phoneNumber">
-              {(field) => <field.Input label="Phone Number" type="tel" />}
-            </form.AppField>
-
-            <form.AppField name="password">
-              {(field) => <field.Input label="Password" type="password" />}
-            </form.AppField>
-
-            <form.AppField name="confirmPassword">
-              {(field) => (
-                <field.Input label="Confirm Password" type="password" />
-              )}
-            </form.AppField>
-            {submitError && (
-              <p role="alert" className="type-body-sm text-destructive">
-                {submitError.message}{" "}
-                {submitError.signIn && (
-                  <Link href="/login" className="underline underline-offset-2">
-                    Sign in
-                  </Link>
-                )}
-              </p>
+          <form.AppField name="phoneNumber">
+            {(field) => (
+              <field.Input label="Phone Number" type="tel" required={true} />
             )}
+          </form.AppField>
 
-            <Button
-              type="submit"
-              disabled={sending}
-              aria-busy={sending}
-              className="h-10 w-full rounded-sm bg-orange-500 text-white hover:bg-orange-600 hover:text-white cursor-pointer"
-            >
-              {sending ? (
-                <>
-                  <Loader2Icon className="h-4 w-4 animate-spin" />
-                  Sending…
-                </>
-              ) : (
-                "Submit"
+          <form.AppField name="password">
+            {(field) => (
+              <field.Input label="Password" type="password" required={true} />
+            )}
+          </form.AppField>
+
+          <form.AppField name="confirmPassword">
+            {(field) => (
+              <field.Input
+                label="Confirm Password"
+                type="password"
+                required={true}
+              />
+            )}
+          </form.AppField>
+          {submitError && (
+            <p role="alert" className="type-body-sm text-destructive">
+              {submitError.message}{" "}
+              {submitError.signIn && (
+                <Link href="/login" className="underline underline-offset-2">
+                  Sign in
+                </Link>
               )}
-            </Button>
+            </p>
+          )}
 
-            <FieldSeparator>Or</FieldSeparator>
-            <Button
-              type="button"
-              className="h-10 w-full rounded-sm bg-sky-600 text-white hover:bg-sky-600 hover:text-white cursor-pointer flex items-center gap-2"
-            >
-              <FaTelegramPlane className="text-white text-2xl" />
-              Sign in or register with Telegram
-            </Button>
-          </FieldGroup>
-        </form>
-      </div>
-    </div>
+          <Button
+            type="submit"
+            disabled={sending}
+            aria-busy={sending}
+            className="h-10 w-full rounded-sm bg-orange-500 text-white hover:bg-orange-600 hover:text-white cursor-pointer"
+          >
+            {sending ? (
+              <>
+                <Loader2Icon className="h-4 w-4 animate-spin" />
+                Sending…
+              </>
+            ) : (
+              "Submit"
+            )}
+          </Button>
+        </FieldGroup>
+      </form>
+    </AuthShell>
   );
 }
