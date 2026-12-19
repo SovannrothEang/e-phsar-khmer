@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import {
   IconLayoutDashboard,
   IconUsers,
@@ -36,6 +36,7 @@ import {
   IconDeviceWatch,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { FAMILY_PAGES } from "@/lib/product-spec-families";
 import { BrandWordmark } from "@/components/web/BrandWordmark";
@@ -283,16 +284,21 @@ function CollapsedGroupItem({
   title,
   icon: Icon,
   items,
+  pathname,
 }: {
   title: string;
   icon: ComponentType<{ className?: string }>;
   items: readonly SubMenuItem[];
+  pathname: string;
 }) {
   return (
     <SidebarMenuItem>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuButton title={title}>
+          <SidebarMenuButton
+            title={title}
+            isActive={items.some((s) => isActiveHref(pathname, s.href, items))}
+          >
             <Icon className="size-4" />
             <span>{title}</span>
           </SidebarMenuButton>
@@ -304,7 +310,15 @@ function CollapsedGroupItem({
             <DropdownMenuItem key={subItem.title} asChild>
               <Link
                 href={subItem.href}
-                className="flex cursor-pointer items-center gap-2"
+                aria-current={
+                  isActiveHref(pathname, subItem.href, items)
+                    ? "page"
+                    : undefined
+                }
+                className={cn(
+                  "flex cursor-pointer items-center gap-2",
+                  isActiveHref(pathname, subItem.href, items) && "font-medium",
+                )}
               >
                 <subItem.icon className="size-4" />
                 <span>{subItem.title}</span>
@@ -365,12 +379,50 @@ function NavItem({
   }
   if (collapsed) {
     return (
-      <CollapsedGroupItem title={item.title} icon={item.icon} items={items} />
+      <CollapsedGroupItem
+        title={item.title}
+        icon={item.icon}
+        items={items}
+        pathname={pathname}
+      />
     );
   }
-  const groupActive = items.some((s) => isActiveHref(pathname, s.href, items));
+  return <NavGroup item={{ ...item, items }} pathname={pathname} />;
+}
+
+/**
+ * An expandable group. It is controlled so it follows client-side navigation:
+ * when the route changes the open state is re-derived from it (adjusting state
+ * during render, no effect), while a manual toggle still sticks until then.
+ */
+function NavGroup({
+  item,
+  pathname,
+}: {
+  item: {
+    title: string;
+    icon: ComponentType<{ className?: string }>;
+    href: string;
+    items: readonly SubMenuItem[];
+  };
+  pathname: string;
+}) {
+  const { items } = item;
+  const groupActive =
+    isActiveHref(pathname, item.href) ||
+    items.some((s) => isActiveHref(pathname, s.href, items));
+  const [state, setState] = useState({ pathname, open: groupActive });
+  if (state.pathname !== pathname) {
+    setState({ pathname, open: groupActive });
+  }
+  const open = state.pathname === pathname ? state.open : groupActive;
   return (
-    <Collapsible defaultOpen={groupActive} className="group/collapsible">
+    <Collapsible
+      open={open}
+      onOpenChange={(next) => setState({ pathname, open: next })}
+      className="group/collapsible"
+    >
+      {" "}
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton tooltip={item.title} isActive={groupActive}>
