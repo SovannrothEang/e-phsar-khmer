@@ -65,7 +65,12 @@ function scopeFromParams(
  * subcategory page it mirrors that page's scope, so searching from
  * "Car for Sale" starts inside Car for Sale (captain, 2026-10-26).
  */
-export default function SearchBar() {
+export default function SearchBar({
+  onSubmitted,
+}: {
+  /** Called after the search navigates, e.g. to close a hosting sheet. */
+  onSubmitted?: () => void;
+}) {
   const t = useTranslations("Search");
   const locale = useLocale();
   const router = useRouter();
@@ -144,6 +149,7 @@ export default function SearchBar() {
       query[SUB_PARAM] = scope.slug;
     }
     router.push({ pathname: "/search", query });
+    onSubmitted?.();
   };
 
   return (

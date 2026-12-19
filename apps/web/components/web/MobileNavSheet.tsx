@@ -77,7 +77,7 @@ export function MobileNavSheet({ user }: { user: User | null }) {
             </SheetDescription>
           </SheetHeader>
           <Suspense fallback={<div className="h-[42px]" />}>
-            <SearchBar />
+            <SearchBar onSubmitted={() => setOpen(false)} />
           </Suspense>
           <div className="flex items-center gap-1">
             <LocalSelector defaultValue={locale} label="Language" />
