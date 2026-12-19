@@ -125,10 +125,10 @@ export default async function PremiumAccountPage() {
                   catalog.filter((item) => item.groupId === group.id),
                 );
                 const chips = [
-                  `Up to ${preview.ads} ads`,
-                  `${preview.photos} photos per ad`,
-                  `${preview.renews} renews`,
-                ];
+                  [preview.ads, `Up to ${preview.ads} ads`],
+                  [preview.photos, `${preview.photos} photos per ad`],
+                  [preview.renews, `${preview.renews} renews`],
+                ].flatMap(([count, label]) => (count ? [String(label)] : []));
                 return (
                   <section
                     key={group.id}

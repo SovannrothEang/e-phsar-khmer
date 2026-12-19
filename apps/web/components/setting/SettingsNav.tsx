@@ -45,7 +45,7 @@ function SettingsRow({
       aria-current={active ? "page" : undefined}
       className={cn(
         ROW_CLASS,
-        active && "border-l-[#00a0e9] bg-muted font-medium border-l-2",
+        active && "border-l-brand bg-muted font-medium border-l-2",
       )}
     >
       <p className="px-1">{label}</p>
@@ -151,7 +151,7 @@ export function SettingsNav({ me }: { me?: SettingsUser | null }) {
               <Switch
                 checked={autoUpdate}
                 onCheckedChange={setAutoUpdate}
-                className="mr-2 scale-120 data-[state=checked]:bg-[#00a0e9] data-[state=unchecked]:bg-input"
+                className="mr-2 scale-120 data-[state=checked]:bg-brand data-[state=unchecked]:bg-input"
               />
             </Field>,
           ]}

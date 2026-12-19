@@ -586,7 +586,7 @@ export default function CheckoutPage() {
                 </p>
                 <Link
                   href="/premium-account"
-                  className="mt-4 text-sm font-medium text-[#00a0e9] hover:underline"
+                  className="mt-4 text-sm font-medium text-brand hover:underline"
                 >
                   Browse available plans
                 </Link>
@@ -612,7 +612,7 @@ export default function CheckoutPage() {
                       pathname: "/premium-account/[category]",
                       params: { category: offer.groupSlug },
                     }}
-                    className="inline-flex h-10 items-center gap-2 rounded-sm bg-[#00a0e9] px-5 text-sm font-medium text-white hover:bg-[#008ccb]"
+                    className="inline-flex h-10 items-center gap-2 rounded-sm bg-brand px-5 text-sm font-medium text-white hover:bg-[#008ccb]"
                   >
                     See upgrade options <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -639,7 +639,7 @@ export default function CheckoutPage() {
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
                   <Link
                     href="/me"
-                    className="inline-flex h-10 items-center gap-2 rounded-sm bg-[#00a0e9] px-5 text-sm font-medium text-white hover:bg-[#008ccb]"
+                    className="inline-flex h-10 items-center gap-2 rounded-sm bg-brand px-5 text-sm font-medium text-white hover:bg-[#008ccb]"
                   >
                     Back to profile <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -667,7 +667,7 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={retryCheckout}
-                    className="h-10 rounded-sm bg-[#00a0e9] px-6 text-sm font-medium text-white transition-colors hover:bg-[#008ccb]"
+                    className="h-10 rounded-sm bg-brand px-6 text-sm font-medium text-white transition-colors hover:bg-[#008ccb]"
                   >
                     Try again
                   </button>
@@ -694,7 +694,7 @@ export default function CheckoutPage() {
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
                   <Link
                     href="/me"
-                    className="inline-flex h-10 items-center gap-2 rounded-sm bg-[#00a0e9] px-5 text-sm font-medium text-white hover:bg-[#008ccb]"
+                    className="inline-flex h-10 items-center gap-2 rounded-sm bg-brand px-5 text-sm font-medium text-white hover:bg-[#008ccb]"
                   >
                     Back to profile <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -742,7 +742,7 @@ export default function CheckoutPage() {
                           ${money(listPrice)}
                         </span>
                       )}
-                      <span className="text-[#00a0e9]">${money(dueToday)}</span>
+                      <span className="text-brand">${money(dueToday)}</span>
                     </p>
                   </div>
                 </div>
@@ -806,7 +806,7 @@ export default function CheckoutPage() {
                 <button
                   type="button"
                   onClick={() => setAddressOpen(true)}
-                  className="mt-3 w-full rounded-sm bg-[#00a0e9]/10 py-2.5 text-sm font-semibold text-[#00a0e9] transition-colors hover:bg-[#00a0e9] hover:text-white"
+                  className="mt-3 w-full rounded-sm bg-brand/10 py-2.5 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white"
                 >
                   {selectedAddress ? "Change Address" : "Add Address"}
                 </button>
@@ -910,7 +910,7 @@ export default function CheckoutPage() {
                             onClick={() => selectProvider(item.name)}
                             className={`flex w-full items-center gap-3 rounded-sm border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                               selected
-                                ? "border-[#00a0e9] bg-[#00a0e9]/5"
+                                ? "border-brand bg-brand/5"
                                 : "hover:bg-muted"
                             }`}
                           >
@@ -942,7 +942,7 @@ export default function CheckoutPage() {
                               aria-hidden
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                                 selected
-                                  ? "border-[#00a0e9] bg-[#00a0e9] text-white"
+                                  ? "border-brand bg-brand text-white"
                                   : "border-input"
                               }`}
                             >
@@ -1009,7 +1009,7 @@ export default function CheckoutPage() {
                       type="button"
                       disabled={startingCheckout || !provider}
                       onClick={() => void startCheckout()}
-                      className="mt-4 flex h-10 w-full items-center justify-center rounded-sm bg-orange-500 text-sm font-medium text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="mt-4 flex h-10 w-full items-center justify-center rounded-sm bg-cta text-sm font-medium text-white transition-colors hover:bg-cta/80 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {startingCheckout
                         ? "Preparing checkout…"
