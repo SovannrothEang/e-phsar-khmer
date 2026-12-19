@@ -31,7 +31,7 @@ export function NavBar({ user }: { user: User | null }) {
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-card">
       <SessionCacheGuard identity={user?.username ?? null} />
-      <div className="mx-auto max-w-7xl  py-2.5">
+      <div className="mx-auto max-w-7xl px-4 py-2.5">
         <div className="flex items-center justify-between gap-4">
           <div className="hidden lg:flex items-center gap-3 flex-shrink-0">
             <Link href={`/`} className="flex items-center gap-2">

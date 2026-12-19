@@ -1,9 +1,9 @@
 "use client";
 
 import { Suspense } from "react";
-import { Menu } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { FaCamera } from "react-icons/fa";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import {
@@ -29,10 +29,27 @@ import type { User } from "./NavBar";
  */
 export function MobileNavSheet({ user }: { user: User | null }) {
   const locale = useLocale();
+  const tNav = useTranslations("Nav");
+  const tSearch = useTranslations("Search");
   const isLoggedIn = !!user;
 
   return (
     <div className="flex items-center gap-1">
+      <Button asChild variant="ghost" size="icon-lg" className="h-11 w-11">
+        <Link href="/search" aria-label={tSearch("search")}>
+          <Search className="scale-110" />
+        </Link>
+      </Button>
+      <Button
+        asChild
+        variant="ghost"
+        className="h-9 gap-1.5 rounded bg-[#f68b1e] px-3 text-white hover:bg-[#f68b1e]/80 hover:text-white"
+      >
+        <Link href={isLoggedIn ? "/post" : "/login"}>
+          <FaCamera />
+          {tNav("sell")}
+        </Link>
+      </Button>
       {isLoggedIn ? <NotificationBell variant="drawer" /> : null}
       <Sheet>
         <SheetTrigger asChild>
