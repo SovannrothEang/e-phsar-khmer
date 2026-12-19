@@ -83,6 +83,8 @@ export type Chats = {
   chatDate: string;
 };
 
+import type { PublicPresence } from "@/lib/trust";
+
 export type BaseUser = {
   userId: string;
   username: string;
@@ -96,6 +98,10 @@ export type BaseUser = {
   joinDate?: string;
   phone?: string[];
   verified?: boolean;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
+  presence?: PublicPresence | null;
+  activeListingCount?: number;
   /** Paid-plan badge — derived from an active subscription, never stored. */
   verifiedAccount?: boolean;
 

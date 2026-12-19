@@ -7,7 +7,8 @@ import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/common/UserAvatar";
-import { VerifiedAccountCheck } from "@/components/common/VerifiedAccountBadge";
+import { ConfirmedMark, PremiumTag } from "@/components/common/TrustMarks";
+import { confirmationKind, presenceLabelKey } from "@/lib/trust";
 import type { User } from "@/lib/user";
 import {
   profileTabHref,
@@ -22,7 +23,6 @@ import {
   House,
   Info,
   Calendar,
-  CircleCheckBig,
   Globe,
   Link2,
 } from "lucide-react";
@@ -45,6 +45,9 @@ export default function PublicProfileHeader({
   initialFollowing?: boolean;
 }) {
   const t = useTranslations("Profile");
+  const tPost = useTranslations("Post");
+  const confirmKind = confirmationKind(user);
+  const presenceKey = presenceLabelKey(user.presence);
   const pathname = usePathname();
   const activeList = readProfileTab(useSearchParams());
 
@@ -124,9 +127,13 @@ export default function PublicProfileHeader({
                   />
                 </div>
 
-                {/* 🟢 THE STATUS INDICATOR DOT */}
-                {/* Placed outside the hidden overflow mask so it displays safely on top of the rim */}
-                <span className="absolute bottom-1 right-1 w-4 h-4 md:w-5 md:h-5 bg-emerald-500 rounded-full border-2 border-card z-20 shadow-sm" />
+                {user.presence === "now" && (
+                  <span
+                    role="status"
+                    aria-label={tPost("activeNow")}
+                    className="absolute bottom-1 right-1 w-4 h-4 md:w-5 md:h-5 bg-emerald-500 rounded-full border-2 border-card z-20 shadow-sm"
+                  />
+                )}
               </div>
             </div>
 
@@ -136,7 +143,7 @@ export default function PublicProfileHeader({
                   <h1 className="type-page-title text-foreground">
                     {user.name}
                   </h1>
-                  {user.verifiedAccount && <VerifiedAccountCheck />}
+                  {user.verifiedAccount && <PremiumTag surface="card" />}
                 </div>
                 <p className="type-body-sm text-muted-foreground">
                   @{user.username}
@@ -193,10 +200,9 @@ export default function PublicProfileHeader({
                     <Calendar size={12} />{" "}
                     {t("joined", { date: user.joinDate ?? "" })}
                   </span>
-                  {user.verified && (
-                    <span className="flex items-center gap-1 text-blue-500 font-medium">
-                      <CircleCheckBig size={12} /> {t("verified")}
-                    </span>
+                  {confirmKind && <ConfirmedMark kind={confirmKind} />}
+                  {user.presence !== "now" && presenceKey && (
+                    <span>{tPost(presenceKey)}</span>
                   )}
                   {user.email && (
                     <a

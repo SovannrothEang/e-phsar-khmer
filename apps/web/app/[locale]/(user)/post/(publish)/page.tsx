@@ -849,14 +849,13 @@ export default function PostPage() {
           ]}
         />
 
-        <div className="bg-card border rounded-sm p-6 shadow-sm">
+        <div className="bg-card border rounded-sm p-4 md:p-6 shadow-sm">
           <h1 className="type-page-title mb-1">{t("title")}</h1>
           <StepIndicator step={step} />
 
           {step === 1 ? (
             <>
-              <Separator />
-              <br />
+              <Separator className="my-4" />
 
               <CategorySelector onSelect={handleSelect} />
             </>

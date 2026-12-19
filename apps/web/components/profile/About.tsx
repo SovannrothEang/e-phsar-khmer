@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Globe, MapPin, CircleCheckBig } from "lucide-react";
+import { Globe, MapPin } from "lucide-react";
+import { ConfirmedMark } from "@/components/common/TrustMarks";
+import { confirmationKind } from "@/lib/trust";
 import { IconPhone, IconMailFilled } from "@tabler/icons-react";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "@/i18n/routing";
@@ -9,18 +11,32 @@ import type { User } from "@/lib/user";
 /** The identity subset the About card renders — the header owns the rest. */
 type AboutUser = Pick<
   User,
-  "username" | "verified" | "phone" | "email" | "userlink" | "locations"
+  | "username"
+  | "verified"
+  | "phoneVerified"
+  | "emailVerified"
+  | "phone"
+  | "email"
+  | "userlink"
+  | "locations"
 >;
 
 export default function AboutProfile({ user }: { user: AboutUser }) {
   const t = useTranslations("Me.about");
+  const tCommon = useTranslations("Common");
+  const confirmKind = confirmationKind(user);
   // Each row renders only when the profile actually carries that detail. A real
   // profile exposes no phone, email, link or location, and the captain's rule
   // is that an empty row is worse than no row (2026-09-24).
   const rows: ReactNode[] = [
     <div key="verified" className="flex items-center gap-2 px-3 pt-4">
-      <CircleCheckBig className="text-muted-foreground scale-90" />
-      {user.verified ? t("verified") : t("notVerified")}
+      {confirmKind ? (
+        <ConfirmedMark kind={confirmKind} />
+      ) : (
+        <span className="type-meta text-muted-foreground">
+          {tCommon("notConfirmed")}
+        </span>
+      )}
     </div>,
   ];
 

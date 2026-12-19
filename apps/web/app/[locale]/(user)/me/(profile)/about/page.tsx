@@ -38,6 +38,8 @@ export default async function AboutProfilePage() {
         username: me.username ?? "",
         // The same rule `GET /users/by-username` uses for its public badge.
         verified: Boolean(me.phoneVerifiedAt || me.emailVerifiedAt),
+        phoneVerified: Boolean(me.phoneVerifiedAt),
+        emailVerified: Boolean(me.emailVerifiedAt),
         phone: [...new Set(phones)],
         email: me.email ?? undefined,
         userlink: me.username ? `@${me.username}` : undefined,

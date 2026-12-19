@@ -78,8 +78,6 @@ export function E2eBackupProvider({
  * backup without one is a dead end (there is no device-approval fallback).
  */
 function E2eBackupDialogs({ backup }: { backup: E2eBackupApi }) {
-  const passcodeMissing =
-    backup.state?.kind === "ready" && !backup.state.hasPasscode;
   return (
     <>
       <RestoreDialog backup={backup} />
@@ -87,10 +85,6 @@ function E2eBackupDialogs({ backup }: { backup: E2eBackupApi }) {
         open={backup.dialog === "enter"}
         onOpenChange={(open) => backup.setDialog(open ? "enter" : "none")}
         onSubmit={backup.enterPasscode}
-      />
-      <SetPasscodeDialog
-        open={passcodeMissing}
-        onSubmit={backup.savePasscode}
       />
     </>
   );
@@ -241,7 +235,7 @@ function EnterPasscodeDialog({
  * Forced: a device that holds the backup key but has no passcode cannot
  * dismiss this. The passcode is the only way another device ever gets the key.
  */
-function SetPasscodeDialog({
+export function SetPasscodeDialog({
   open,
   onSubmit,
 }: {
@@ -272,7 +266,11 @@ function SetPasscodeDialog({
 
   return (
     <Dialog open={open} onOpenChange={() => undefined}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent
+        showCloseButton={false}
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{t("setTitle")}</DialogTitle>

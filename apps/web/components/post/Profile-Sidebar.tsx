@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import UserAvatar from "@/components/common/UserAvatar";
-import { VerifiedAccountBadge } from "@/components/common/VerifiedAccountBadge";
+import { ConfirmedMark, PremiumTag } from "@/components/common/TrustMarks";
+import { confirmationKind, presenceLabelKey } from "@/lib/trust";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { type User } from "@/lib/user";
@@ -39,15 +40,18 @@ export default function ProfileSidebar({
   listingId,
   listing,
   viewerId,
+  validPhones,
+  phoneRevealed,
+  onRevealPhone,
 }: {
   userId: string;
   user: User;
   listingId?: string;
-  /** Preview card for the ad, stashed for the chat page — see ContactSellerButton. */
   listing?: ListingContext | null;
-  /** Signed-in viewer's id, if any — when it matches `userId` this is the
-   *  viewer's own ad, so follow/message actions don't make sense. */
   viewerId?: string | null;
+  validPhones: string[];
+  phoneRevealed: boolean;
+  onRevealPhone: () => void;
 }) {
   const t = useTranslations("Post");
   const format = useFormatter();
@@ -55,22 +59,17 @@ export default function ProfileSidebar({
   // masked until the visitor asks for them. The email follows the same rule —
   // the "Show Email Address" control used to only log the event, leaving the
   // address already readable above it.
-  const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [emailRevealed, setEmailRevealed] = useState(false);
   const isOwnAd = !!viewerId && viewerId === userId;
   // An expired ad keeps its seller card (identity, follow) but offers no way
   // to contact anyone: the offer is no longer live (captain, 2026-10-27).
   const expired = listing?.status === "expired";
 
-  const phone0 = user.phone?.[0];
-  const phone1 = user.phone?.[1];
-  const phones: { value: string; badgeBg: string; letter: string }[] = [];
-  if (phone0) {
-    phones.push({ value: phone0, badgeBg: "bg-orange-400", letter: "C" });
-  }
-  if (phone1) {
-    phones.push({ value: phone1, badgeBg: "bg-green-600", letter: "S" });
-  }
+  const phones = validPhones.map((value, index) => ({
+    value,
+    badgeBg: index < 2 ? (index === 0 ? "bg-orange-400" : "bg-green-600") : "",
+    letter: index < 2 ? (index === 0 ? "C" : "S") : "#",
+  }));
 
   // One list serves both states: revealed (linked) and masked (the reveal
   // button, or the expired row that offers no action at all).
@@ -81,11 +80,17 @@ export default function ProfileSidebar({
           <CarrierBadge
             phone={phone.value}
             fallback={
-              <span
-                className={`${phone.badgeBg} w-4 h-4 rounded-sm flex items-center justify-center type-discount text-white`}
-              >
-                {phone.letter}
-              </span>
+              phone.badgeBg ? (
+                <span
+                  className={`${phone.badgeBg} w-4 h-4 rounded-sm flex items-center justify-center type-discount text-white`}
+                >
+                  {phone.letter}
+                </span>
+              ) : (
+                <span className="w-4 h-4 rounded-sm flex items-center justify-center type-discount bg-muted text-muted-foreground">
+                  #
+                </span>
+              )
             }
           />
           {linked ? (
@@ -123,7 +128,7 @@ export default function ProfileSidebar({
       <div className="text-white min-w-0">
         <h2 className="type-card-heading flex min-w-0 items-center gap-1.5">
           <span className="truncate">{user?.name}</span>
-          {user?.verifiedAccount && <VerifiedAccountBadge />}
+          {user?.verifiedAccount && <PremiumTag surface="brand" />}
         </h2>
         {/* No handle, no row — the same rule the company, phone and email
             rows below already follow. */}
@@ -181,6 +186,38 @@ export default function ProfileSidebar({
 
         {/* Contact Info Section */}
         <div className="p-4 space-y-4 type-body-sm">
+          {(() => {
+            const segments: ReactNode[] = [];
+            const kind = confirmationKind(user);
+            if (kind)
+              segments.push(<ConfirmedMark key="confirm" kind={kind} />);
+            const pKey = presenceLabelKey(user.presence);
+            if (pKey) segments.push(<span key="presence">{t(pKey)}</span>);
+            if (
+              typeof user.activeListingCount === "number" &&
+              user.activeListingCount > 0
+            ) {
+              segments.push(
+                <span key="ads">
+                  {t("activeAdsCount", { count: user.activeListingCount })}
+                </span>,
+              );
+            }
+            if (segments.length === 0) return null;
+            return (
+              <>
+                <div className="flex items-center gap-1.5 min-w-0 truncate type-meta text-muted-foreground">
+                  {segments.map((seg, i) => (
+                    <span key={i} className="inline-flex items-center gap-1.5">
+                      {i > 0 ? <span aria-hidden> · </span> : null}
+                      {seg}
+                    </span>
+                  ))}
+                </div>
+                <div className="border-t border-muted-foreground/30" />
+              </>
+            );
+          })()}
           {/* The jobs form's Company leads this list. Every row follows the
               same design — a muted icon square plus its text — and the first
               row is normally the username, so a job listing swaps in the
@@ -224,7 +261,7 @@ export default function ProfileSidebar({
           {/* Phone Number — the row and its divider render only when the
               seller actually gave a number; a row whose only content is the
               "Show Phone Number" button is worse than no row. */}
-          {phone0 || phone1 ? (
+          {validPhones.length > 0 ? (
             <>
               <div className="flex gap-2">
                 <div className="bg-muted h-8 w-8 rounded-sm flex items-center justify-center flex-shrink-0">
@@ -241,10 +278,7 @@ export default function ProfileSidebar({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setPhoneRevealed(true);
-                      if (listingId) trackEvent(listingId, "show_contact");
-                    }}
+                    onClick={onRevealPhone}
                     className="-m-1 flex cursor-pointer flex-col items-start gap-1 rounded-md p-1 text-left transition-colors hover:bg-muted"
                   >
                     <span className="flex flex-wrap items-center gap-3">

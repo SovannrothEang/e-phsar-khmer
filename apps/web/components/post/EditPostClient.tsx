@@ -84,14 +84,14 @@ export function EditPostClient({
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="sm:max-w-4xl max-h-[85dvh] flex flex-col overflow-hidden p-4 md:p-6">
           <DialogHeader>
             <DialogTitle>{t("changeCategoryTitle")}</DialogTitle>
           </DialogHeader>
           <p className="type-body-sm text-muted-foreground">
             {t("changeCategoryHint")}
           </p>
-          <CategorySelector onSelect={handleSelect} />
+          <CategorySelector variant="dialog" onSelect={handleSelect} />
         </DialogContent>
       </Dialog>
     </>

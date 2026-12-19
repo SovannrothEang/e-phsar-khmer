@@ -70,8 +70,11 @@ async function toSellerView(l: BackendListing): Promise<User> {
     phone: l.contactPhones,
     email: l.contactEmail ?? undefined,
     userlink: username ? `@${username}` : undefined,
-    // The public profile is the authoritative read; the listing's own flag
-    // covers a failed profile fetch (both derive from the same subscription).
+    verified: profile?.isVerified ?? false,
+    phoneVerified: profile?.phoneVerified,
+    emailVerified: profile?.emailVerified,
+    presence: profile?.presence ?? null,
+    activeListingCount: profile?.activeListingCount,
     verifiedAccount:
       profile?.verifiedAccount ?? l.sellerVerifiedAccount ?? false,
   };

@@ -1,7 +1,7 @@
 "use client";
 
 import DbImage from "@/components/common/DbImage";
-import { VerifiedAccountBadge } from "@/components/common/VerifiedAccountBadge";
+import { PremiumTag } from "@/components/common/TrustMarks";
 import { ConditionLabel } from "@/components/common/ConditionLabel";
 import { ReportPost } from "@/components/report/ReportPost";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -211,7 +211,7 @@ export function ListCardPost({ post }: { post: Post }) {
 
             {post.sellerVerifiedAccount && (
               <span className="w-fit">
-                <VerifiedAccountBadge />
+                <PremiumTag surface="card" />
               </span>
             )}
 

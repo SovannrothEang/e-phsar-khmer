@@ -3,6 +3,7 @@ import { API_URL } from "@/lib/api/client";
 import { userServerFetch } from "@/lib/api/user-client";
 import { MONTH_LABELS } from "@/lib/locale-labels";
 import type { User } from "@/lib/user";
+import type { PublicPresence } from "@/lib/trust";
 
 /**
  * Public profile as the backend serves it (`GET /users/by-username/:username`).
@@ -16,6 +17,10 @@ export interface BackendPublicProfile {
   profilePhotoUrl: string | null;
   coverPhotoUrl: string | null;
   isVerified: boolean;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
+  presence?: PublicPresence | null;
+  activeListingCount?: number;
   /** At least one current, unexpired paid subscription. */
   verifiedAccount: boolean;
   createdAt: string;
@@ -78,6 +83,12 @@ export function toProfileUser(p: BackendPublicProfile, locale = "en"): User {
     joinDate: `${created.getDate()} ${month} ${created.getFullYear()}`,
     verified: p.isVerified,
     verifiedAccount: p.verifiedAccount,
+    ...(p.phoneVerified !== undefined && { phoneVerified: p.phoneVerified }),
+    ...(p.emailVerified !== undefined && { emailVerified: p.emailVerified }),
+    ...(p.presence !== undefined && { presence: p.presence }),
+    ...(p.activeListingCount !== undefined && {
+      activeListingCount: p.activeListingCount,
+    }),
   };
 }
 

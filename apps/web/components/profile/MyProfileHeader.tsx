@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/button";
 import UserAvatar from "@/components/common/UserAvatar";
-import { VerifiedAccountCheck } from "@/components/common/VerifiedAccountBadge";
+import { ConfirmedMark, PremiumTag } from "@/components/common/TrustMarks";
+import { confirmationKind } from "@/lib/trust";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/sonner";
@@ -40,6 +41,8 @@ export interface ProfileUser {
   joinDate: string;
   /** Paid-plan badge (active subscription), derived by the backend. */
   verifiedAccount?: boolean;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
 }
 
 interface ProfileHeaderProps {
@@ -265,7 +268,7 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
                   <div className="">
                     <div className="flex items-center gap-1.5">
                       <h1 className="text-xl font-medium">{user.name}</h1>
-                      {user.verifiedAccount && <VerifiedAccountCheck />}
+                      {user.verifiedAccount && <PremiumTag surface="card" />}
                     </div>
                     <div className="flex items-center gap-2 mb-1">
                       <p className="text-muted-foreground">@{user.username}</p>
@@ -291,9 +294,18 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
                         {user.follower} Followers
                       </Link>
                     </div>
-                    <p className="text-sm text-muted-foreground ">
-                      Joined {user.joinDate}
-                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm text-muted-foreground">
+                        Joined {user.joinDate}
+                      </p>
+                      {(() => {
+                        const kind = confirmationKind({
+                          phoneVerified: user.phoneVerified,
+                          emailVerified: user.emailVerified,
+                        });
+                        return kind ? <ConfirmedMark kind={kind} /> : null;
+                      })()}
+                    </div>
                   </div>
 
                   <div className="flex gap-2 flex-wrap md:flex-nowrap">

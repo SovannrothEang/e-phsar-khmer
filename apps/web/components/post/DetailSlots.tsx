@@ -108,7 +108,9 @@ export function JobApplySlot({ jobApply, ...props }: ApplyProps) {
   if (!jobApply) return null;
   if (!isPromise(jobApply)) return <ApplyFor {...props} state={jobApply} />;
   return (
-    <Suspense fallback={<ApplyJobButtonPlaceholder />}>
+    <Suspense
+      fallback={<ApplyJobButtonPlaceholder className={props.className} />}
+    >
       <ResolvedApply {...props} jobApply={jobApply} />
     </Suspense>
   );

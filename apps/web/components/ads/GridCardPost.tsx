@@ -1,7 +1,7 @@
 "use client";
 
 import DbImage from "@/components/common/DbImage";
-import { VerifiedAccountBadge } from "@/components/common/VerifiedAccountBadge";
+import { PremiumTag } from "@/components/common/TrustMarks";
 import { ConditionLabel } from "@/components/common/ConditionLabel";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
@@ -77,7 +77,7 @@ export function GridCardPost({ post }: { post: Post }) {
             {/* Paid-plan badge. Stacked above the discounts rather than
                 centred: the Khmer label is ~1.7x the English one and would
                 collide with the discount badges on a 260px card. */}
-            {post.sellerVerifiedAccount && <VerifiedAccountBadge />}
+            {post.sellerVerifiedAccount && <PremiumTag surface="overlay" />}
             {post.oldPrice && (
               <>
                 {/* % OFF */}
