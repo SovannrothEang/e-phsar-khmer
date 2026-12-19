@@ -2243,6 +2243,27 @@ describe('UsersService getPublicProfileById', () => {
     expect(byId).toEqual(byUsername);
   });
 
+  it('buckets presence and counts active listings without exposing lastSeenAt', async () => {
+    const db = makeDb();
+    let call = 0;
+    db.select.mockImplementation(() => {
+      call++;
+      if (call === 1) {
+        return chain([{ ...PRIVATE_ROW, lastSeenAt: new Date() }]);
+      }
+      if (call === 4) return chain([]);
+      if (call === 5) return chain([{ value: 4 }]);
+      return chain([{ value: 0 }]);
+    });
+    const service = makeService(db);
+
+    const profile = await service.getPublicProfileById(PROFILE_ID);
+
+    expect(profile.presence).toBe('now');
+    expect(profile.activeListingCount).toBe(4);
+    expect(profile).not.toHaveProperty('lastSeenAt');
+  });
+
   it('is a 404 for an unknown id, like the username lookup', async () => {
     const service = makeService(makeProfileDb([]));
 
