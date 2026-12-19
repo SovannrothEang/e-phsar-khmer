@@ -213,9 +213,10 @@
       "deleteFailed": "Couldn't delete the conversation."
     },
     "backup": {
-      "lockedTitle": "Older messages are locked on this device",
-      "lockedDescription": "Enter your backup passcode to read the older messages on this device.",
-      "lockedNoPasscode": "This account has no backup passcode, so this device cannot restore the chat history. Open the device that has your history and set one there.",
+      "lockedTitle": "Chat history is locked on this device",
+      "lockedDescription": "Enter the backup passcode you set on your other device to read older messages here.",
+      "lockedNoPasscodeTitle": "Older messages are not on this device",
+      "lockedNoPasscode": "This account has no backup passcode, so this device cannot read them. Open the device that has the messages and set a backup passcode there.",
       "checkingBackup": "Checking the backup on this device…",
       "readyTitle": "This device already has your backup",
       "readyDescription": "The older message isn't in this device's copy of the backup yet. Enter the passcode to download the history again.",

@@ -42,6 +42,10 @@ import { ConversationList } from "@/components/chat/conversation-list";
 import { MessageThread } from "@/components/chat/message-thread";
 import { E2eBackupPanel } from "@/components/chat/e2e-backup-panel";
 import { E2eBootstrapNotice } from "@/components/chat/e2e-bootstrap-notice";
+import {
+  SetPasscodeDialog,
+  useE2eBackupContext,
+} from "@/components/chat/e2e-backup-provider";
 import type {
   ConversationWithUser,
   InboxItem,
@@ -218,6 +222,11 @@ export function ChatWorkspace({
     () => (inbox.data?.pages ?? []).flatMap((p) => p.items),
     [inbox.data],
   );
+
+  const inboxSettled = !inbox.isPending;
+  const hasAnyMessage =
+    inboxSettled && items.some((item) => item.lastMessage !== null);
+  const backup = useE2eBackupContext();
 
   // ── Selected thread context (peer, block state, conversation id) ──────────
   // `GET /chats/with/:userId` is the only source of block state, and it never
@@ -441,6 +450,41 @@ export function ChatWorkspace({
   const peer = withPeer.data?.otherUser ?? null;
   const conversationId = withPeer.data?.conversation?.id ?? null;
 
+  const passcodeDialog =
+    backup && (
+      <SetPasscodeDialog
+        open={
+          backup.state?.kind === "ready" &&
+          !backup.state.hasPasscode &&
+          hasAnyMessage
+        }
+        onSubmit={backup.savePasscode}
+      />
+    );
+
+  if (inboxSettled && items.length === 0 && !threadOpen) {
+    return (
+      <Panel>
+        <div className="flex min-w-0 flex-1 flex-col w-full">
+          <div className="flex shrink-0 items-center border-b border-border px-4 py-3">
+            <h1 className="text-sm font-semibold">{t("inbox.title")}</h1>
+          </div>
+          <E2eBootstrapNotice />
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-20 text-center">
+            <div className="flex size-20 items-center justify-center rounded-full bg-muted">
+              <MessagesSquare className="size-8 text-muted-foreground" />
+            </div>
+            <p className="type-nav text-foreground">{t("inbox.emptyTitle")}</p>
+            <p className="type-meta max-w-sm text-muted-foreground">
+              {t("inbox.emptyDescription")}
+            </p>
+          </div>
+        </div>
+        {passcodeDialog}
+      </Panel>
+    );
+  }
+
   return (
     <Panel>
       {/* Inbox column — full width on mobile until a thread is opened.
@@ -543,8 +587,8 @@ export function ChatWorkspace({
         )}
       >
         <E2eBootstrapNotice />
-        <E2eBackupPanel />
-        {!threadOpen && (
+        <E2eBackupPanel hasHistory={hasAnyMessage} />
+        {!threadOpen && items.length > 0 && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
             <div className="flex size-20 items-center justify-center rounded-full bg-muted">
               <MessagesSquare className="size-8 text-muted-foreground" />
@@ -598,6 +642,7 @@ export function ChatWorkspace({
           />
         )}
       </section>
+      {passcodeDialog}
     </Panel>
   );
 }
