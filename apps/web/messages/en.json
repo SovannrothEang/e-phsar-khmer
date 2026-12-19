@@ -1027,7 +1027,12 @@
     "stepFillInfo": "Fill Information",
     "chooseCategory": "Choose a category",
     "chooseSubcategory": "Select a subcategory",
-    "hoverHint": "Hover a category to see options"
+    "searchCategories": "Search categories",
+    "noCategoryMatch": "No categories match",
+    "pickToSeeOptions": "Choose a category to see its options.",
+    "loadError": "Couldn't load categories",
+    "tryAgain": "Try again",
+    "noOptionsYet": "No options yet"
   },
   "EditAd": {
     "title": "Edit ad",

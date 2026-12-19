@@ -40,7 +40,7 @@ const EMPTY_OPTION_LISTS = {
 
 export async function getPostCategories(locale: string): Promise<Category[]> {
   const categories = await getAllCategories(locale);
-  if (!categories) return [];
+  if (!categories) throw new Error("Failed to load categories");
 
   return categories.map((category) => ({
     name: category.name,

@@ -1027,7 +1027,12 @@
     "stepFillInfo": "បំពេញព័ត៌មាន",
     "chooseCategory": "ជ្រើសរើសប្រភេទ",
     "chooseSubcategory": "ជ្រើសរើសប្រភេទរង",
-    "hoverHint": "ដាក់ទីសញ្ញាលើប្រភេទដើម្បីមើលជម្រើស"
+    "searchCategories": "ស្វែងរកប្រភេទ",
+    "noCategoryMatch": "គ្មានប្រភេទត្រូវគ្នា",
+    "pickToSeeOptions": "ជ្រើសរើសប្រភេទដើម្បីមើលជម្រើស។",
+    "loadError": "មិនអាចផ្ទុកប្រភេទបានទេ",
+    "tryAgain": "ព្យាយាមម្តងទៀត",
+    "noOptionsYet": "មិនទាន់មានជម្រើស"
   },
   "EditAd": {
     "title": "កែសម្រួលការផ្សាយ",
