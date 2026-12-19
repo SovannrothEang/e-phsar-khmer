@@ -90,8 +90,8 @@ export default function OptionGrid({
       <div
         className={
           textTiles
-            ? "grid grid-cols-3 md:grid-cols-6 gap-2"
-            : "grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-y-6 gap-x-4"
+            ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2"
+            : "grid grid-cols-3 sm:grid-cols-6 md:grid-cols-10 gap-y-6 gap-x-4"
         }
       >
         {visibleOptions.map((opt) => {
@@ -135,7 +135,9 @@ export default function OptionGrid({
                       />
                     ) : null}
                   </div>
-                  <span className="type-body-sm mt-2 block">{opt.name}</span>
+                  <span className="type-body-sm mt-2 block max-w-full break-words">
+                    {opt.name}
+                  </span>
                 </>
               )}
             </a>
