@@ -67,6 +67,8 @@ import {
 } from '../subscriptions/verified-account.util';
 import { escapeLike } from '../utils/like-term';
 import type { PublicUser } from '../auth/auth.service';
+import { publicPresence } from './public-presence';
+import type { PublicPresence } from './public-presence';
 
 /** Matches AuthService/AdminService — bcrypt cost is a property of the data, not the caller. */
 const BCRYPT_ROUNDS = 10;
@@ -111,6 +113,12 @@ export interface PublicProfile {
   profilePhotoUrl: string | null;
   coverPhotoUrl: string | null;
   isVerified: boolean;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  /** Coarse activity bucket. Never a timestamp; `null` when never seen. */
+  presence: PublicPresence | null;
+  /** Live `active` listings only. */
+  activeListingCount: number;
   /** At least one current, unexpired paid subscription — the "Verified Account" badge. */
   verifiedAccount: boolean;
   createdAt: Date;
@@ -128,6 +136,7 @@ const PUBLIC_PROFILE_COLUMNS = {
   coverPhotoUrl: users.coverPhotoUrl,
   phoneVerifiedAt: users.phoneVerifiedAt,
   emailVerifiedAt: users.emailVerifiedAt,
+  lastSeenAt: users.lastSeenAt,
   createdAt: users.createdAt,
 };
 
@@ -141,6 +150,7 @@ type PublicProfileRow = Pick<
   | 'coverPhotoUrl'
   | 'phoneVerifiedAt'
   | 'emailVerifiedAt'
+  | 'lastSeenAt'
   | 'createdAt'
 >;
 
@@ -1061,6 +1071,17 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
 
     const counts = await this.getFollowCounts(user.id);
+    const verifiedAccount = await hasActivePaidSubscription(this.db, user.id);
+    const [activeRow] = await this.db
+      .select({ value: count() })
+      .from(listings)
+      .where(
+        and(
+          eq(listings.userId, user.id),
+          eq(listings.status, 'active'),
+          isNull(listings.deletedAt),
+        ),
+      );
     return {
       id: user.id,
       username: user.username,
@@ -1069,7 +1090,11 @@ export class UsersService {
       profilePhotoUrl: user.profilePhotoUrl,
       coverPhotoUrl: user.coverPhotoUrl,
       isVerified: Boolean(user.phoneVerifiedAt || user.emailVerifiedAt),
-      verifiedAccount: await hasActivePaidSubscription(this.db, user.id),
+      phoneVerified: Boolean(user.phoneVerifiedAt),
+      emailVerified: Boolean(user.emailVerifiedAt),
+      presence: publicPresence(user.lastSeenAt, new Date()),
+      activeListingCount: activeRow?.value ?? 0,
+      verifiedAccount,
       createdAt: user.createdAt,
       ...counts,
     };

@@ -2046,7 +2046,7 @@ describe('UsersService public profile visibility', () => {
     const profile = await service.getPublicProfile('released-handle');
 
     expect(profile.username).toBe(fakeUser.username);
-    expect(db.select).toHaveBeenCalledTimes(7);
+    expect(db.select).toHaveBeenCalledTimes(8);
   });
 
   it('a history alias to an account that is not publicly viewable is a 404', async () => {
@@ -2078,8 +2078,8 @@ describe('UsersService public profile visibility', () => {
     const profile = await service.getPublicProfile('SOKDARA');
 
     expect(profile.username).toBe(fakeUser.username);
-    // user row + follow counts + subscription probe — history never read.
-    expect(db.select).toHaveBeenCalledTimes(4);
+    // user row + follow counts + subscription probe + listing count — history never read.
+    expect(db.select).toHaveBeenCalledTimes(5);
   });
 });
 
@@ -2209,6 +2209,10 @@ describe('UsersService getPublicProfileById', () => {
       profilePhotoUrl: fakeUser.profilePhotoUrl,
       coverPhotoUrl: fakeUser.coverPhotoUrl,
       isVerified: true,
+      phoneVerified: true,
+      emailVerified: false,
+      presence: null,
+      activeListingCount: 0,
       verifiedAccount: true,
       createdAt: fakeUser.createdAt,
       followers: 0,
@@ -2221,6 +2225,7 @@ describe('UsersService getPublicProfileById', () => {
       'status',
       'phoneVerifiedAt',
       'emailVerifiedAt',
+      'lastSeenAt',
       'passwordHash',
     ]) {
       expect(profile).not.toHaveProperty(key);
@@ -2236,6 +2241,27 @@ describe('UsersService getPublicProfileById', () => {
     ).getPublicProfile('sokdara');
 
     expect(byId).toEqual(byUsername);
+  });
+
+  it('buckets presence and counts active listings without exposing lastSeenAt', async () => {
+    const db = makeDb();
+    let call = 0;
+    db.select.mockImplementation(() => {
+      call++;
+      if (call === 1) {
+        return chain([{ ...PRIVATE_ROW, lastSeenAt: new Date() }]);
+      }
+      if (call === 4) return chain([]);
+      if (call === 5) return chain([{ value: 4 }]);
+      return chain([{ value: 0 }]);
+    });
+    const service = makeService(db);
+
+    const profile = await service.getPublicProfileById(PROFILE_ID);
+
+    expect(profile.presence).toBe('now');
+    expect(profile.activeListingCount).toBe(4);
+    expect(profile).not.toHaveProperty('lastSeenAt');
   });
 
   it('is a 404 for an unknown id, like the username lookup', async () => {

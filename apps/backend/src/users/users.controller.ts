@@ -264,7 +264,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Get a public profile by username',
     description:
-      'Anonymous read. Serves only public identity fields and follow counts — never phone, email or moderation state.',
+      'Anonymous read. Serves public identity fields, follow counts, phoneVerified, emailVerified, presence (now | today | week | older | null, a coarse bucket and never a timestamp) and activeListingCount. Never phone, email, lastSeenAt, verification timestamps, role or moderation state.',
   })
   getProfileByUsername(@Param('username') username: string) {
     return this.usersService.getPublicProfile(username);
@@ -321,7 +321,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Get a public profile by user ID',
     description:
-      'Requires auth, but serves only the public-profile shape — never phone, email, role or moderation state.',
+      'Requires auth, but serves only the public-profile shape: identity, follow counts, phoneVerified, emailVerified, presence (now | today | week | older | null, a coarse bucket and never a timestamp) and activeListingCount. Never phone, email, lastSeenAt, verification timestamps, role or moderation state.',
   })
   getUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.getPublicProfileById(id);
