@@ -238,7 +238,7 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
                 <UserAvatar
                   src={displayedAvatar}
                   name={user.name}
-                  className="w-32 h-32 border-4 border-card shadow-lg -mt-24 text-4xl"
+                  className="w-32 h-32 border-4 border-card shadow-lg -mt-16 md:-mt-24 text-4xl"
                 />
                 {isOwnProfile && (
                   <Button
