@@ -91,10 +91,10 @@ export default function BillingAddresses({ me }: { me?: SettingsUser | null }) {
     <div className="min-h-screen bg-muted pb-10 pt-4">
       {/* The settings shell, identical to `/settings/devices` and the rest of
           the settings family: `max-w-6xl` with the rail on the left. */}
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-6xl px-4">
         <div className="flex gap-5">
           <SettingSidebar me={me} />
-          <main className="flex-1">
+          <main className="min-w-0 flex-1">
             <div className="mb-4 flex items-center justify-between gap-4">
               <h1 className="type-page-title text-foreground">{t("title")}</h1>
               <Button

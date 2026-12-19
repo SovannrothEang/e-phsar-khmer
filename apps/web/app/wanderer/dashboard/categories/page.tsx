@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Folder } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -459,6 +459,7 @@ export default function CategoriesPage() {
           isLoading={isLoading}
           resetKey={searchQuery}
           emptyTitle="No category found"
+          emptyIcon={Folder}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -618,6 +618,7 @@ export default function BrandsPage() {
           pageSize={20}
           resetKey={`${searchQuery}:${categoryFilter}`}
           emptyTitle="No brand found"
+          emptyIcon={Tag}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

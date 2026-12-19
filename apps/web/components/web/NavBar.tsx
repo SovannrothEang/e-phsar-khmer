@@ -31,7 +31,7 @@ export function NavBar({ user }: { user: User | null }) {
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-card">
       <SessionCacheGuard identity={user?.username ?? null} />
-      <div className="mx-auto max-w-7xl  py-2.5">
+      <div className="mx-auto max-w-7xl px-4 py-2.5">
         <div className="flex items-center justify-between gap-4">
           <div className="hidden lg:flex items-center gap-3 flex-shrink-0">
             <Link href={`/`} className="flex items-center gap-2">
@@ -63,7 +63,7 @@ export function NavBar({ user }: { user: User | null }) {
                 <Button
                   asChild
                   variant="ghost"
-                  className="h-[42px] px-4 rounded type-nav rounded text-[#00a0e9] bg-transparent border border-transparent transition-all duration-200 hover:bg-[#00a0e9]/80 hover:text-white"
+                  className="h-[42px] px-4 rounded type-nav rounded text-brand bg-transparent border border-transparent transition-all duration-200 hover:bg-brand/80 hover:text-white"
                 >
                   <Link href="/login">{t("login")}</Link>
                 </Button>
@@ -71,14 +71,14 @@ export function NavBar({ user }: { user: User | null }) {
                 <Button
                   asChild
                   variant="ghost"
-                  className="h-[42px] px-4 rounded type-nav text-[#00a0e9] bg-transparent border border-transparent transition-all duration-200 hover:bg-[#00a0e9]/80 hover:text-white"
+                  className="h-[42px] px-4 rounded type-nav text-brand bg-transparent border border-transparent transition-all duration-200 hover:bg-brand/80 hover:text-white"
                 >
                   <Link href="/register">{t("register")}</Link>
                 </Button>
                 <Button
                   asChild
                   variant="ghost"
-                  className="h-[42px] bg-[#f68b1e] text-white px-6 type-nav rounded transition-colors hover:bg-[#f68b1e]/80 hover:text-white"
+                  className="h-[42px] bg-cta text-white px-6 type-nav rounded transition-colors hover:bg-cta/80 hover:text-white"
                 >
                   <Link href={`/login`}>
                     <FaCamera className="scale-120" strokeWidth={2.5} />
@@ -92,9 +92,9 @@ export function NavBar({ user }: { user: User | null }) {
               search/locale/theme/account — see MobileNavSheet. */}
           <div className="flex lg:hidden items-center justify-between w-full">
             <Link href={`/`} className="flex items-center gap-2">
-              <div className="text-3xl font-bold whitespace-nowrap tracking-tight">
+              <div className="text-2xl font-bold whitespace-nowrap tracking-tight sm:text-3xl">
                 <span className="text-foreground">Phsar</span>
-                <span className="text-[#00a0e9]">Khmer</span>
+                <span className="text-brand">Khmer</span>
               </div>
             </Link>
             <MobileNavSheet user={user} />

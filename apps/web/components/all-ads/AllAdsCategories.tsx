@@ -1,5 +1,4 @@
 import { Link } from "@/i18n/routing";
-import { LayoutGrid } from "lucide-react";
 import { getLocale } from "next-intl/server";
 import DbImage from "@/components/common/DbImage";
 import { getAllCategories } from "@/lib/api/categories";
@@ -10,8 +9,8 @@ import { getAllCategories } from "@/lib/api/categories";
  * drew third-party icons and looked each name up as a translation key).
  *
  * Same design rule as every other icon surface: the row's own `icon` decides
- * the design. A category with no icon shows the glyph; one whose stored object
- * is gone shows an empty circle, never a stand-in.
+ * the design. A category with no icon, or whose stored object is gone, shows
+ * an empty circle, never a stand-in (same rule as CategoryTileBody).
  */
 export default async function AllAdsCategories() {
   const locale = await getLocale();
@@ -31,18 +30,13 @@ export default async function AllAdsCategories() {
               className="block h-full group bg-card rounded cursor-pointer active:opacity-50 pt-4 pb-4"
             >
               <div className="mx-auto flex items-center justify-center bg-blue-50 rounded-full w-16 h-16 group-hover:bg-blue-100 transition-colors">
-                {category.icon ? (
+                {category.icon && (
                   <DbImage
                     src={category.icon}
                     alt={category.name}
                     width={120}
                     height={120}
                     className="object-contain"
-                  />
-                ) : (
-                  <LayoutGrid
-                    className="h-8 w-8 text-blue-500/70"
-                    aria-hidden
                   />
                 )}
               </div>

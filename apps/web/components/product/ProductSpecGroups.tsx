@@ -30,12 +30,12 @@ export function ProductSpecGroups({ groups }: { groups: ProductSpecGroup[] }) {
             {foldSpecRows(group.rows).map((row, rowIndex) => (
               <div
                 key={`${row.label}-${rowIndex}`}
-                className="grid grid-cols-2 items-baseline gap-4 py-2.5"
+                className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-2 sm:items-baseline sm:gap-4"
               >
-                <dt className="type-body-sm text-muted-foreground">
+                <dt className="min-w-0 break-words type-body-sm text-muted-foreground">
                   {row.label}
                 </dt>
-                <dd className="type-body flex flex-col divide-y divide-border text-right text-foreground">
+                <dd className="type-body flex min-w-0 flex-col divide-y divide-border break-words text-left text-foreground sm:text-right">
                   {row.values.map((value, valueIndex) => (
                     // The divider matches the row separators and spans the
                     // value column only (the `dd`), with breathing room above

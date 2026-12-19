@@ -310,7 +310,7 @@ export default function PremiumPlanPage() {
             </p>
             <Link
               href="/premium-account"
-              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#00a0e9] underline"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand underline"
             >
               Browse categories <ArrowRight className="size-4" />
             </Link>
@@ -417,7 +417,7 @@ export default function PremiumPlanPage() {
                     pathname: "/checkout",
                     query: { termId: selectedTerm.termId },
                   }}
-                  className="block w-full rounded-sm bg-orange-500 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-orange-600"
+                  className="block w-full rounded-sm bg-cta py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-cta/80"
                 >
                   {state?.kind === "upgrade" ? "Upgrade Now" : "Subscribe Now"}
                 </Link>

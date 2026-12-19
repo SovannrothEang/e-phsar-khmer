@@ -51,7 +51,7 @@ export default async function DeviceSettings() {
         <div className="flex gap-5">
           <SettingSidebar me={me} />
 
-          <main className="flex-1 space-y-6">
+          <main className="min-w-0 flex-1 space-y-6">
             <h1 className="type-page-title text-foreground">{t("title")}</h1>
             <DeviceList devices={devices} loadError={loadError} />
           </main>

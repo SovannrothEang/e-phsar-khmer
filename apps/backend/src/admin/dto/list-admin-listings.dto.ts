@@ -30,9 +30,12 @@ export class ListAdminListingsDto {
 
   /** true → only staff-removed ads; false → only ads that were not. */
   @IsOptional()
-  @Transform(({ value }: { value: unknown }) =>
-    value === 'true' ? true : value === 'false' ? false : value,
-  )
+  // Read the raw query string: implicit conversion has already turned
+  // "false" into true by the time `value` reaches a transform.
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => {
+    const raw = obj[key];
+    return raw === 'true' ? true : raw === 'false' ? false : raw;
+  })
   @IsBoolean()
   moderated?: boolean;
 

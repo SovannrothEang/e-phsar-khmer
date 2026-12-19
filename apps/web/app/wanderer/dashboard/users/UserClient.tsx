@@ -8,6 +8,7 @@ import {
   ShieldOff,
   Trash2,
   UserRound,
+  Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -525,6 +526,7 @@ export default function UserPage({
           isLoading={isLoading}
           resetKey={`${q}:${tab}`}
           emptyTitle="No users found"
+          emptyIcon={Users}
           emptyHint={q ? `No results for "${q}"` : undefined}
           serverPagination={{
             page,

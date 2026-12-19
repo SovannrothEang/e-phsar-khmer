@@ -101,9 +101,9 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
   const activeTab =
     PROFILE_TABS.find(({ href }) => href === pathname)?.value ??
     TAB_SECTION_ROUTES[pathname] ??
-    // /me/* pages that are not tabs (followers, membership, ...) keep the
-    // default section lit instead of dropping the highlight entirely.
-    "manage-ads";
+    // /me/* pages that are not tabs (followers, membership, ...) light no
+    // tab: an empty value matches no trigger.
+    "";
 
   // These overrides reflect an upload immediately; router.refresh() keeps the
   // server data in sync.
@@ -183,7 +183,7 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
                 coverInputRef.current?.click();
               }
             }}
-            className={`relative h-[500px] md:h-[450px] lg:h-[400px] xl:h-[350px] w-full cursor-pointer ${
+            className={`relative h-32 sm:h-40 md:h-48 lg:h-56 w-full cursor-pointer ${
               displayedCover
                 ? ""
                 : "bg-gradient-to-b from-[#00a0e9]/10 via-[#b8e0f7]/25 to-[#00a0e9]/5 dark:from-primary/10 dark:via-primary/15 dark:to-transparent"
@@ -233,12 +233,12 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
                     avatarInputRef.current?.click();
                   }
                 }}
-                className="relative cursor-pointer"
+                className="relative w-fit cursor-pointer"
               >
                 <UserAvatar
                   src={displayedAvatar}
                   name={user.name}
-                  className="w-32 h-32 border-4 border-card shadow-lg -mt-24 text-4xl"
+                  className="w-32 h-32 border-4 border-card shadow-lg -mt-16 md:-mt-24 text-4xl"
                 />
                 {isOwnProfile && (
                   <Button

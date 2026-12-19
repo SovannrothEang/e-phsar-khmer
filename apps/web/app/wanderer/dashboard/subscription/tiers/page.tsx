@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Package } from "lucide-react";
 import { AdminPage } from "@/components/dashboard/admin-page";
 import {
   AdminFilter,
   AdminSearch,
   AdminTable,
   EntityChip,
+  TierBadge,
   RowActions,
   type AdminColumn,
 } from "@/components/dashboard/admin-table";
@@ -181,11 +182,7 @@ export default function TiersPage() {
       key: "tier",
       header: "Tier",
       sortValue: (row) => TIER_LABEL[row.tier],
-      cell: (row) => (
-        <Badge className="bg-[#00a0e9]/10 text-[#00a0e9]">
-          {TIER_LABEL[row.tier]}
-        </Badge>
-      ),
+      cell: (row) => <TierBadge tier={row.tier} />,
     },
     {
       key: "group",
@@ -307,6 +304,7 @@ export default function TiersPage() {
         rowKey={(row) => row.id}
         isLoading={categories.isLoading || packages.isLoading}
         emptyTitle={packages.isError ? "Couldn't load tiers" : "No tiers yet"}
+        emptyIcon={Package}
         emptyHint={
           packages.isError
             ? "Refresh the page to try again."

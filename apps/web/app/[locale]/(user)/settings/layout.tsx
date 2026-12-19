@@ -1,5 +1,6 @@
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/routing";
+import { SettingsBackLink } from "@/components/setting/SettingsBackLink";
 import { getSettingsUser } from "@/lib/auth/current-user";
 
 /**
@@ -16,5 +17,10 @@ export default async function SettingsLayout({
   const locale = await getLocale();
   if (!me) return redirect({ href: "/login", locale });
 
-  return <>{children}</>;
+  return (
+    <>
+      <SettingsBackLink />
+      {children}
+    </>
+  );
 }

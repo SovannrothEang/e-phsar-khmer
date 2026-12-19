@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
-import { Menu } from "lucide-react";
+import { Suspense, useState } from "react";
+import { Menu, Search } from "lucide-react";
 import { FaCamera } from "react-icons/fa";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import {
@@ -29,12 +29,36 @@ import type { User } from "./NavBar";
  */
 export function MobileNavSheet({ user }: { user: User | null }) {
   const locale = useLocale();
+  const tNav = useTranslations("Nav");
+  const tSearch = useTranslations("Search");
+  const [open, setOpen] = useState(false);
   const isLoggedIn = !!user;
 
   return (
     <div className="flex items-center gap-1">
+      {/* The search field lives in the sheet; /search itself has no input. */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-lg"
+        className="h-11 w-11"
+        aria-label={tSearch("search")}
+        onClick={() => setOpen(true)}
+      >
+        <Search className="scale-110" />
+      </Button>
+      <Button
+        asChild
+        variant="ghost"
+        className="h-9 gap-1.5 rounded bg-cta px-3 text-white hover:bg-cta/80 hover:text-white"
+      >
+        <Link href={isLoggedIn ? "/post" : "/login"}>
+          <FaCamera />
+          <span className="sr-only sm:not-sr-only">{tNav("sell")}</span>
+        </Link>
+      </Button>
       {isLoggedIn ? <NotificationBell variant="drawer" /> : null}
-      <Sheet>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button
             variant="ghost"
@@ -53,7 +77,7 @@ export function MobileNavSheet({ user }: { user: User | null }) {
             </SheetDescription>
           </SheetHeader>
           <Suspense fallback={<div className="h-[42px]" />}>
-            <SearchBar />
+            <SearchBar onSubmitted={() => setOpen(false)} />
           </Suspense>
           <div className="flex items-center gap-1">
             <LocalSelector defaultValue={locale} label="Language" />
@@ -67,21 +91,21 @@ export function MobileNavSheet({ user }: { user: User | null }) {
               <Button
                 asChild
                 variant="ghost"
-                className="h-[42px] px-4 rounded text-base font-medium rounded text-[#00a0e9] bg-transparent border border-transparent transition-all duration-200 hover:bg-[#00a0e9]/80 hover:text-white"
+                className="h-[42px] px-4 rounded text-base font-medium rounded text-brand bg-transparent border border-transparent transition-all duration-200 hover:bg-brand/80 hover:text-white"
               >
                 <Link href="/login">Login</Link>
               </Button>
               <Button
                 asChild
                 variant="ghost"
-                className="h-[42px] px-4 rounded text-base font-medium text-[#00a0e9] bg-transparent border border-transparent transition-all duration-200 hover:bg-[#00a0e9]/80 hover:text-white"
+                className="h-[42px] px-4 rounded text-base font-medium text-brand bg-transparent border border-transparent transition-all duration-200 hover:bg-brand/80 hover:text-white"
               >
                 <Link href="/register">Register</Link>
               </Button>
               <Button
                 asChild
                 variant="ghost"
-                className="h-[42px] bg-[#f68b1e] text-white px-6 text-base font-medium rounded transition-colors hover:bg-[#f68b1e]/80 hover:text-white"
+                className="h-[42px] bg-cta text-white px-6 text-base font-medium rounded transition-colors hover:bg-cta/80 hover:text-white"
               >
                 <Link href={`/login`}>
                   <FaCamera className="scale-120" strokeWidth={2.5} />

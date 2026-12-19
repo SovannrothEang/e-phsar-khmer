@@ -19,15 +19,6 @@ type Props = {
   cols: number;
 };
 
-/** The design follows the row, not the load result: a subcategory with no
- *  icon value uses this name-in-circle state, while one that has an icon keeps
- *  the icon design — if its object is missing the circle is simply empty.
- *  The circle behind it is a fixed light blue in both themes, so the label
- *  needs a fixed dark colour to stay readable on dark themes. */
-const SubcategoryNameFallback = ({ name }: { name: string }) => (
-  <span className="type-meta text-zinc-700">{name}</span>
-);
-
 /** `cols` is only ever 5|6|7|8 (every entry in `SUBCATEGORY_LAYOUT`,
  *  category/[categorySlug]/page.tsx). Tailwind can't JIT a class built from a
  *  runtime-interpolated number, so every variant must appear literally here. */
@@ -69,7 +60,7 @@ export default function SubcategoryGrid({
             className="block h-full group bg-card rounded cursor-pointer active:opacity-50 p-3"
           >
             <div className="mx-auto bg-blue-50 rounded-full w-16 h-16 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
-              {sub.icon ? (
+              {sub.icon && (
                 <DbImage
                   src={sub.icon}
                   alt={sub.name}
@@ -77,8 +68,6 @@ export default function SubcategoryGrid({
                   height={128}
                   className="object-contain"
                 />
-              ) : (
-                <SubcategoryNameFallback name={sub.name} />
               )}
             </div>
             <p className="mt-3 type-body-sm truncate w-full block">

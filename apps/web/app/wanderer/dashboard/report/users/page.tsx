@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Eye, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Eye, ThumbsDown, ThumbsUp, Flag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter } from "next/navigation";
@@ -276,6 +276,7 @@ export default function ReportUsersPage() {
         pageSize={20}
         resetKey={`${searchQuery}:${tab}`}
         emptyTitle="No reports found"
+        emptyIcon={Flag}
         emptyHint={searchQuery ? `No results for "${searchQuery}"` : undefined}
       />
     </AdminPage>

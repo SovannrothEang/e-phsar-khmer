@@ -67,6 +67,12 @@
    Use the role the element actually is, and let primitives keep their own. */
 
 @theme {
+  /* Brand colours as semantic tokens (`bg-brand`, `text-cta`, `hover:bg-cta/80`).
+     `brand` is the PhsarKhmer cyan for links/accents; `cta` is the orange of
+     the one primary action on a screen (Sell, Login, Subscribe). */
+  --color-brand: #00a0e9;
+  --color-cta: #f68b1e;
+
   /* Only these two steps diverge from the scale's 1.5 rhythm; Tailwind's
      other defaults already match (base 16/24, lg 18/28, xl 20/28, 2xl 24/32). */
   --text-xs--line-height: 18px;

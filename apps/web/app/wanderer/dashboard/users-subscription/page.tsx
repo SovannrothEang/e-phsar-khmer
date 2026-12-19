@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus } from "lucide-react";
+import { Plus, CreditCard } from "lucide-react";
 import {
   getUserSubscriptions,
   grantSubscription,
@@ -415,6 +415,7 @@ export default function SubscriptionPage() {
               pageSize={20}
               resetKey={`${searchQuery}:${tab}:${view}`}
               emptyTitle="No subscriptions found"
+              emptyIcon={CreditCard}
               emptyHint={
                 searchQuery
                   ? `No results for "${searchQuery}"`

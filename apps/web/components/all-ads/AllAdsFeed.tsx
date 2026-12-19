@@ -144,7 +144,7 @@ export default function AllAdsFeed({
         {/* The Sell card keeps its place even with no results — it carries its
             own listing-card footprint (see GridCardSell), so an empty feed
             shows the same card a populated one does (captain, 2026-11-19). */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           <GridCardSell />
           {posts.map((post) => (
             <GridCardPost key={post.postId} post={post} />

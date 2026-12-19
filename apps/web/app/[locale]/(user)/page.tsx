@@ -47,7 +47,7 @@ export default async function HomePage() {
             <CategoryGrid />
             <TrendingAds />
             <h2 className="type-section-title">{t("latestads")}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <GridCardSell />
               {feedPosts.map((post) => (
                 <GridCardPost key={post.postId} post={post} />

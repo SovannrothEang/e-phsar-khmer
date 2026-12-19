@@ -10,6 +10,7 @@ import {
   AdminTable,
   DateCell,
   RowActions,
+  TierBadge,
   type AdminColumn,
 } from "@/components/dashboard/admin-table";
 import { SubscriptionScopeDialog } from "@/components/dashboard/subscription-scope-dialog";
@@ -37,9 +38,9 @@ import {
   type SubCategory,
   type SubPackage,
 } from "@/actions/admin-subscriptions";
-import { TIER_LABEL, type Tier } from "@/lib/subscription-admin";
+import { type Tier } from "@/lib/subscription-admin";
 
-type Row = SubCategory & { tierNames: string[] };
+type Row = SubCategory & { tiers: Tier[] };
 
 type GroupForm = {
   id?: string;
@@ -115,8 +116,8 @@ export default function SubscriptionsPage() {
     return (categories.data ?? [])
       .map((group) => ({
         ...group,
-        tierNames: (tiersByGroup.get(group.id) ?? []).map(
-          (pkg) => TIER_LABEL[pkg.tier as Tier],
+        tiers: (tiersByGroup.get(group.id) ?? []).map(
+          (pkg) => pkg.tier as Tier,
         ),
       }))
       .filter((group) => {
@@ -215,16 +216,14 @@ export default function SubscriptionsPage() {
     {
       key: "tiers",
       header: "Tiers",
-      sortValue: (row) => row.tierNames.length,
+      sortValue: (row) => row.tiers.length,
       cell: (row) =>
-        row.tierNames.length === 0 ? (
+        row.tiers.length === 0 ? (
           <span className="text-muted-foreground">None</span>
         ) : (
           <div className="flex flex-wrap gap-1">
-            {row.tierNames.map((name) => (
-              <Badge key={name} className="bg-[#00a0e9]/10 text-[#00a0e9]">
-                {name}
-              </Badge>
+            {row.tiers.map((tier) => (
+              <TierBadge key={tier} tier={tier} />
             ))}
           </div>
         ),

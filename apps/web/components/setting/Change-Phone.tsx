@@ -82,11 +82,11 @@ export default function ChangePhone({ me }: { me?: SettingsUser | null }) {
 
   return (
     <div className="min-h-screen bg-muted pb-10 pt-4">
-      <div className="max-w-6xl mx-auto  ">
+      <div className="max-w-6xl mx-auto px-4">
         <div className="flex gap-5 ">
           <SettingSidebar me={me} />
-          <main className="flex-1">
-            <div className="bg-card border border-border rounded-sm ">
+          <main className="min-w-0 flex-1">
+            <div className="bg-card border border-border rounded-sm px-4">
               <h1 className="type-page-title text-foreground mb-4 mt-12 text-center">
                 {t("title")}
               </h1>
@@ -128,7 +128,7 @@ export default function ChangePhone({ me }: { me?: SettingsUser | null }) {
                       type="button"
                       onClick={() => void sendCode()}
                       disabled={busy || !e164}
-                      className="w-full bg-orange-500  py-4 hover:bg-orange-600 text-white rounded-sm cursor-pointer"
+                      className="w-full bg-cta py-4 hover:bg-cta/80 text-white rounded-sm cursor-pointer"
                     >
                       {busy ? t("sending") : t("submit")}
                     </Button>
@@ -153,7 +153,7 @@ export default function ChangePhone({ me }: { me?: SettingsUser | null }) {
                     type="button"
                     onClick={() => void confirm()}
                     disabled={busy || code.length !== OTP_LENGTH}
-                    className="w-full bg-orange-500  py-4 hover:bg-orange-600 text-white rounded-sm cursor-pointer"
+                    className="w-full bg-cta py-4 hover:bg-cta/80 text-white rounded-sm cursor-pointer"
                   >
                     {busy ? t("verifying") : t("verify")}
                   </Button>

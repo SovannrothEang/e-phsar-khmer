@@ -9,11 +9,22 @@ import type {
 // A "use server" module may only export async functions — the placement list
 // and the row types live in `@/lib/advertisements`.
 
-export async function getAdvertisements(): Promise<AdminAdvertisement[]> {
-  const { data } = await serverFetch<AdminAdvertisement[]>(
-    "/admin/advertisements",
-  );
-  return data;
+/** `forbidden` separates a role problem (403) from any other load failure. */
+export async function getAdvertisements(): Promise<
+  | { success: true; data: AdminAdvertisement[] }
+  | { success: false; forbidden: boolean }
+> {
+  try {
+    const { data } = await serverFetch<AdminAdvertisement[]>(
+      "/admin/advertisements",
+    );
+    return { success: true, data };
+  } catch (err) {
+    return {
+      success: false,
+      forbidden: err instanceof ApiError && err.status === 403,
+    };
+  }
 }
 
 export async function createAdvertisement(input: AdvertisementInput) {

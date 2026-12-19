@@ -86,7 +86,7 @@ export default function PublicProfileHeader({
     <div className="w-full pb-4 bg-muted">
       {hasCover ? (
         <div
-          className="relative h-[500px] md:h-[450px] lg:h-[400px] xl:h-[350px] w-full bg-slate-200 overflow-hidden cursor-pointer"
+          className="relative h-32 sm:h-40 md:h-48 lg:h-56 w-full bg-slate-200 overflow-hidden cursor-pointer"
           onClick={() => handleImageClick(coverImg)}
         >
           <Image
@@ -94,7 +94,7 @@ export default function PublicProfileHeader({
             alt={t("coverAlt")}
             width={1920}
             height={1080}
-            className="object-cover hover:opacity-95 transition-opacity"
+            className="h-full w-full object-cover hover:opacity-95 transition-opacity"
             priority
           />
         </div>
@@ -102,7 +102,7 @@ export default function PublicProfileHeader({
         // Same empty-cover treatment as `MyProfileHeader`: a full-height
         // gradient banner, not a thin strip, so the profile header reads the
         // same whether or not a cover has been uploaded.
-        <div className="h-[500px] md:h-[450px] lg:h-[400px] xl:h-[350px] w-full bg-gradient-to-b from-[#00a0e9]/10 via-[#b8e0f7]/25 to-[#00a0e9]/5 dark:from-primary/10 dark:via-primary/15 dark:to-transparent" />
+        <div className="h-32 sm:h-40 md:h-48 lg:h-56 w-full bg-gradient-to-b from-[#00a0e9]/10 via-[#b8e0f7]/25 to-[#00a0e9]/5 dark:from-primary/10 dark:via-primary/15 dark:to-transparent" />
       )}
 
       <div className="bg-card w-full">

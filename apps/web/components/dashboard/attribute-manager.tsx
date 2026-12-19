@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Layers } from "lucide-react";
 import { ImageUpload } from "@/components/dashboard/image-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -407,6 +407,7 @@ export function AttributeManager({
           pageSize={20}
           resetKey={searchQuery}
           emptyTitle={`No ${title} found`}
+          emptyIcon={Layers}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

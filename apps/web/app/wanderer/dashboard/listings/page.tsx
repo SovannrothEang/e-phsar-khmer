@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { listingPublicUrl, publicSiteOrigin } from "@/lib/site";
-import { Eye, RotateCcw, ShieldOff } from "lucide-react";
+import { Eye, RotateCcw, ShieldOff, PackageOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -482,6 +482,7 @@ export default function AdminListingsPage() {
           rowKey={(row) => row.id}
           isLoading={isLoading}
           emptyTitle={isLoading ? "Loading…" : "No listings found"}
+          emptyIcon={PackageOpen}
           emptyHint={q ? `No results for "${q}"` : undefined}
           serverPagination={{
             page,

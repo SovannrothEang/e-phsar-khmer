@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { FcGoogle } from "react-icons/fc";
-import { FaFacebook, FaApple, FaTelegramPlane } from "react-icons/fa";
+import { FaFacebook } from "react-icons/fa";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
@@ -205,18 +205,7 @@ export function AdminLoginForm({
                 Or continue with
               </FieldSeparator>
 
-              <Button
-                type="button"
-                disabled={socialPending !== null}
-                className="h-10 w-full rounded-sm bg-sky-500 hover:bg-sky-600 text-white cursor-pointer"
-              >
-                <div className="flex items-center justify-center rounded-full bg-sky-400 w-6 h-6">
-                  <FaTelegramPlane className="text-white" />
-                </div>
-                Sign In or register with Telegram
-              </Button>
-
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <Button
                   variant="outline"
                   type="button"
@@ -246,15 +235,6 @@ export function AdminLoginForm({
                     <FcGoogle className="h-5 w-5 scale-150" />
                   )}
                   <span className="sr-only">Login with Google</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  type="button"
-                  disabled={socialPending !== null}
-                  className="h-10 !w-full rounded-lg cursor-pointer"
-                >
-                  <FaApple className="h-5 w-5 scale-150" />
-                  <span className="sr-only">Login with Apple</span>
                 </Button>
               </div>
             </FieldGroup>
