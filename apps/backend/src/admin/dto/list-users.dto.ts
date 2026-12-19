@@ -29,9 +29,12 @@ export class ListUsersDto {
 
   /** Has a verified phone OR a verified email. */
   @IsOptional()
-  @Transform(({ value }: { value: unknown }) =>
-    value === 'true' ? true : value === 'false' ? false : value,
-  )
+  // Read the raw query string: implicit conversion has already turned
+  // "false" into true by the time `value` reaches a transform.
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => {
+    const raw = obj[key];
+    return raw === 'true' ? true : raw === 'false' ? false : raw;
+  })
   @IsBoolean()
   verified?: boolean;
 
