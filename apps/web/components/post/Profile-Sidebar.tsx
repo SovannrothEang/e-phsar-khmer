@@ -43,15 +43,18 @@ export default function ProfileSidebar({
   listingId,
   listing,
   viewerId,
+  validPhones,
+  phoneRevealed,
+  onRevealPhone,
 }: {
   userId: string;
   user: User;
   listingId?: string;
-  /** Preview card for the ad, stashed for the chat page — see ContactSellerButton. */
   listing?: ListingContext | null;
-  /** Signed-in viewer's id, if any — when it matches `userId` this is the
-   *  viewer's own ad, so follow/message actions don't make sense. */
   viewerId?: string | null;
+  validPhones: string[];
+  phoneRevealed: boolean;
+  onRevealPhone: () => void;
 }) {
   const t = useTranslations("Post");
   const format = useFormatter();
@@ -59,22 +62,17 @@ export default function ProfileSidebar({
   // masked until the visitor asks for them. The email follows the same rule —
   // the "Show Email Address" control used to only log the event, leaving the
   // address already readable above it.
-  const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [emailRevealed, setEmailRevealed] = useState(false);
   const isOwnAd = !!viewerId && viewerId === userId;
   // An expired ad keeps its seller card (identity, follow) but offers no way
   // to contact anyone: the offer is no longer live (captain, 2026-10-27).
   const expired = listing?.status === "expired";
 
-  const phone0 = user.phone?.[0];
-  const phone1 = user.phone?.[1];
-  const phones: { value: string; badgeBg: string; letter: string }[] = [];
-  if (phone0) {
-    phones.push({ value: phone0, badgeBg: "bg-orange-400", letter: "C" });
-  }
-  if (phone1) {
-    phones.push({ value: phone1, badgeBg: "bg-green-600", letter: "S" });
-  }
+  const phones = validPhones.map((value, index) => ({
+    value,
+    badgeBg: index < 2 ? (index === 0 ? "bg-orange-400" : "bg-green-600") : "",
+    letter: index < 2 ? (index === 0 ? "C" : "S") : "#",
+  }));
 
   // One list serves both states: revealed (linked) and masked (the reveal
   // button, or the expired row that offers no action at all).
@@ -85,11 +83,17 @@ export default function ProfileSidebar({
           <CarrierBadge
             phone={phone.value}
             fallback={
-              <span
-                className={`${phone.badgeBg} w-4 h-4 rounded-sm flex items-center justify-center type-discount text-white`}
-              >
-                {phone.letter}
-              </span>
+              phone.badgeBg ? (
+                <span
+                  className={`${phone.badgeBg} w-4 h-4 rounded-sm flex items-center justify-center type-discount text-white`}
+                >
+                  {phone.letter}
+                </span>
+              ) : (
+                <span className="w-4 h-4 rounded-sm flex items-center justify-center type-discount bg-muted text-muted-foreground">
+                  #
+                </span>
+              )
             }
           />
           {linked ? (
@@ -261,7 +265,7 @@ export default function ProfileSidebar({
           {/* Phone Number — the row and its divider render only when the
               seller actually gave a number; a row whose only content is the
               "Show Phone Number" button is worse than no row. */}
-          {phone0 || phone1 ? (
+          {validPhones.length > 0 ? (
             <>
               <div className="flex gap-2">
                 <div className="bg-muted h-8 w-8 rounded-sm flex items-center justify-center flex-shrink-0">
@@ -278,10 +282,7 @@ export default function ProfileSidebar({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setPhoneRevealed(true);
-                      if (listingId) trackEvent(listingId, "show_contact");
-                    }}
+                    onClick={onRevealPhone}
                     className="-m-1 flex cursor-pointer flex-col items-start gap-1 rounded-md p-1 text-left transition-colors hover:bg-muted"
                   >
                     <span className="flex flex-wrap items-center gap-3">

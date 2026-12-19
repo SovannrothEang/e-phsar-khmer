@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { Truck } from "lucide-react";
@@ -13,6 +13,7 @@ import { ThreeButton } from "./ThreeButton";
 import PostImage from "./PostImage";
 import { PostSocialActions } from "./PostSocialActions";
 import { JobApplySlot } from "./DetailSlots";
+import { MobileContactBar } from "./MobileContactBar";
 import type { ApplyResumeSummary } from "./ApplyJobDialog";
 import ListingSpecs from "./ListingSpecs";
 import type { BackendListing, BackendProductRef } from "@/lib/api/categories";
@@ -156,6 +157,7 @@ export default function PostDetail({
 }) {
   const t = useTranslations();
   const format = useFormatter();
+  const [phoneRevealed, setPhoneRevealed] = useState(false);
   const realListingId = real.listing.id;
   const realListingOwnerId = real.listing.userId;
   const viewTrackedFor = useRef<string | null>(null);
@@ -173,6 +175,12 @@ export default function PostDetail({
 
   const post = toPostView(real.listing);
   const user = real.seller;
+  const validPhones = (user?.phone ?? []).filter((p) => p.trim().length > 0);
+  const handleRevealPhone = () => {
+    if (phoneRevealed) return;
+    setPhoneRevealed(true);
+    trackEvent(realListingId, "show_contact");
+  };
   if (!user) return null;
   const cate = real.cate;
   const subcate = real.subcate;
@@ -199,6 +207,7 @@ export default function PostDetail({
   // offer: the API reports it as `expired`, and the page must say so and stop
   // offering contact (captain, 2026-10-27).
   const isExpired = real.listing.status === "expired";
+  const isOwnAd = !!viewerId && viewerId === real.listing.userId;
 
   const listingContext = toListingContext(real.listing);
 
@@ -425,7 +434,9 @@ export default function PostDetail({
                   {post.description}
                 </p>
                 <ContactUser
-                  user={user}
+                  validPhones={validPhones}
+                  phoneRevealed={phoneRevealed}
+                  onRevealPhone={handleRevealPhone}
                   coords={coords}
                   locationLine={fullLocation}
                   addressLine={addressLine}
@@ -491,11 +502,29 @@ export default function PostDetail({
                 listingId={listingContext.id}
                 listing={listingContext}
                 viewerId={viewerId}
+                validPhones={validPhones}
+                phoneRevealed={phoneRevealed}
+                onRevealPhone={handleRevealPhone}
               />
             </div>
           </aside>
         </div>
       </div>
+      <MobileContactBar
+        isOwnAd={isOwnAd}
+        isExpired={isExpired}
+        isJobListing={isJobListing}
+        jobApply={jobApply}
+        validPhones={validPhones}
+        phoneRevealed={phoneRevealed}
+        onRevealPhone={handleRevealPhone}
+        listingId={real.listing.id}
+        listingTitle={real.listing.title}
+        listing={listingContext}
+        sellerId={post.userId}
+        viewerId={viewerId}
+        posterId={real.listing.userId}
+      />
     </main>
   );
 }

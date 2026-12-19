@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AlertCircle, KeyRound, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,19 @@ import { useE2eBackupContext } from "@/components/chat/e2e-backup-provider";
  * every dialog) lives in the app-wide E2eBackupProvider; this panel only
  * surfaces state and opens the provider's flows.
  */
+const timeSnapshot = () => Date.now();
+const timeServerSnapshot = () => 0;
+const subscribeTime = () => () => undefined;
+
 export function E2eBackupPanel({ hasHistory }: { hasHistory: boolean }) {
   const t = useTranslations("Chat.backup");
   const tMessage = useTranslations("Chat.message");
   const format = useFormatter();
+  const nowMs = useSyncExternalStore(
+    subscribeTime,
+    timeSnapshot,
+    timeServerSnapshot,
+  );
   const backup = useE2eBackupContext();
 
   if (!backup) return null;
@@ -22,7 +32,7 @@ export function E2eBackupPanel({ hasHistory }: { hasHistory: boolean }) {
   if (hasHistory && state?.kind === "locked") {
     const lockedOut = Boolean(
       state.lockedUntil &&
-        new Date(state.lockedUntil).getTime() > Date.now(),
+        new Date(state.lockedUntil).getTime() > nowMs,
     );
     return (
       <div className="border-b border-border bg-muted/60 px-4 py-3 shrink-0">

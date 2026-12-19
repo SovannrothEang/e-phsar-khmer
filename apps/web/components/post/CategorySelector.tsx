@@ -57,7 +57,7 @@ export function CategorySelector({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
-  const allCategories = categories ?? [];
+  const allCategories = useMemo(() => categories ?? [], [categories]);
   const showSearch = allCategories.length > 8;
 
   const filtered = useMemo(() => {

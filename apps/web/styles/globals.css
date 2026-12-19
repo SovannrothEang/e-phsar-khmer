@@ -403,3 +403,9 @@ img[data-dbimg="loaded"] {
     animation: none;
   }
 }
+
+@media (max-width: 767px) {
+  body:has([data-mobile-action-bar]) {
+    --sticky-action-offset: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}

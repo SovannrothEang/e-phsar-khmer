@@ -34,7 +34,7 @@ export default function Footer() {
       {showBackToTop && (
         <Button
           onClick={scrollToTop}
-          className=" fixed bottom-6
+          className="fixed bottom-[calc(1.5rem+var(--sticky-action-offset,0px))] md:bottom-6
           right-4 xl:right-[calc((100vw-1280px)/2-80px)]
           z-50
           size-12
@@ -49,7 +49,7 @@ export default function Footer() {
           <IconChevronUp className="scale-140" stroke={2} />
         </Button>
       )}
-      <footer className="bg-[rgb(2,102,154)] text-white pt-6 pb-6 mt-0">
+      <footer className="bg-[rgb(2,102,154)] text-white pt-6 pb-[calc(1.5rem+var(--sticky-action-offset,0px))] md:pb-6 mt-0">
         <div className="max-w-7xl mx-auto px-4 md:px-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <div>

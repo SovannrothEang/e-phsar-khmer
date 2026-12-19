@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/sonner";
 import { ApplyJobDialog } from "./ApplyJobDialog";
 import type { ApplyResumeSummary } from "./ApplyJobDialog";
 import { trackEvent } from "@/lib/insights/queue";
+import { cn } from "@/lib/utils";
 
 /**
  * Stand-in for the Apply button while the résumé/application lookup is still
@@ -16,7 +17,11 @@ import { trackEvent } from "@/lib/insights/queue";
  * button's exact box. Only an already-applied viewer sees the shorter "Applied"
  * label swap in.
  */
-export function ApplyJobButtonPlaceholder() {
+export function ApplyJobButtonPlaceholder({
+  className,
+}: {
+  className?: string;
+}) {
   const t = useTranslations("Post.apply");
   return (
     <Button
@@ -24,7 +29,10 @@ export function ApplyJobButtonPlaceholder() {
       disabled
       aria-hidden
       tabIndex={-1}
-      className="bg-muted h-10 px-5 rounded-sm animate-pulse"
+      className={cn(
+        "bg-muted h-10 px-5 rounded-sm animate-pulse",
+        className,
+      )}
     >
       <span className="text-transparent">{t("button")}</span>
     </Button>
@@ -70,7 +78,10 @@ export function ApplyJobButton({
       <Button
         type="button"
         disabled
-        className={`bg-muted text-muted-foreground h-10 px-5 rounded-sm cursor-default ${className ?? ""}`}
+        className={cn(
+          "bg-muted text-muted-foreground h-10 px-5 rounded-sm cursor-default",
+          className,
+        )}
       >
         {t("applied")}
       </Button>
@@ -93,7 +104,10 @@ export function ApplyJobButton({
         type="button"
         onClick={openOrSignIn}
         disabled={pending}
-        className={`bg-[#f68b1e] hover:bg-[#e57a10] text-white h-10 px-5 rounded-sm transition-colors cursor-pointer ${className ?? ""}`}
+        className={cn(
+          "bg-cta hover:bg-cta/80 text-white h-10 px-5 rounded-sm transition-colors cursor-pointer",
+          className,
+        )}
       >
         {pending ? <Loader2 className="size-4 animate-spin" /> : null}
         {t("button")}
