@@ -101,9 +101,9 @@ export function MyProfileHeader({ user, isOwnProfile }: ProfileHeaderProps) {
   const activeTab =
     PROFILE_TABS.find(({ href }) => href === pathname)?.value ??
     TAB_SECTION_ROUTES[pathname] ??
-    // /me/* pages that are not tabs (followers, membership, ...) keep the
-    // default section lit instead of dropping the highlight entirely.
-    "manage-ads";
+    // /me/* pages that are not tabs (followers, membership, ...) light no
+    // tab: an empty value matches no trigger.
+    "";
 
   // These overrides reflect an upload immediately; router.refresh() keeps the
   // server data in sync.
