@@ -31,7 +31,12 @@ export function ProductSpecGallery({
 
   return (
     <div className="space-y-2">
-      <div className="relative flex aspect-[3/2] w-full items-center justify-center overflow-hidden rounded-sm bg-muted">
+      <div
+        className={cn(
+          "relative flex w-full items-center justify-center overflow-hidden rounded-sm bg-muted",
+          active ? "aspect-[3/2]" : "h-24",
+        )}
+      >
         {active ? (
           <DbImage
             src={active}
@@ -47,7 +52,7 @@ export function ProductSpecGallery({
             }
           />
         ) : (
-          <span className="type-page-title text-muted-foreground">
+          <span className="type-card-heading text-muted-foreground">
             {fallbackInitial}
           </span>
         )}
