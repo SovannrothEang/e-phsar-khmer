@@ -2046,7 +2046,7 @@ describe('UsersService public profile visibility', () => {
     const profile = await service.getPublicProfile('released-handle');
 
     expect(profile.username).toBe(fakeUser.username);
-    expect(db.select).toHaveBeenCalledTimes(7);
+    expect(db.select).toHaveBeenCalledTimes(8);
   });
 
   it('a history alias to an account that is not publicly viewable is a 404', async () => {
@@ -2078,8 +2078,8 @@ describe('UsersService public profile visibility', () => {
     const profile = await service.getPublicProfile('SOKDARA');
 
     expect(profile.username).toBe(fakeUser.username);
-    // user row + follow counts + subscription probe — history never read.
-    expect(db.select).toHaveBeenCalledTimes(4);
+    // user row + follow counts + subscription probe + listing count — history never read.
+    expect(db.select).toHaveBeenCalledTimes(5);
   });
 });
 
@@ -2209,6 +2209,10 @@ describe('UsersService getPublicProfileById', () => {
       profilePhotoUrl: fakeUser.profilePhotoUrl,
       coverPhotoUrl: fakeUser.coverPhotoUrl,
       isVerified: true,
+      phoneVerified: true,
+      emailVerified: false,
+      presence: null,
+      activeListingCount: 0,
       verifiedAccount: true,
       createdAt: fakeUser.createdAt,
       followers: 0,
@@ -2221,6 +2225,7 @@ describe('UsersService getPublicProfileById', () => {
       'status',
       'phoneVerifiedAt',
       'emailVerifiedAt',
+      'lastSeenAt',
       'passwordHash',
     ]) {
       expect(profile).not.toHaveProperty(key);
