@@ -17,10 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/button";
 import UserAvatar from "@/components/common/UserAvatar";
-import {
-  ConfirmedMark,
-  PremiumTag,
-} from "@/components/common/TrustMarks";
+import { ConfirmedMark, PremiumTag } from "@/components/common/TrustMarks";
 import { confirmationKind } from "@/lib/trust";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";

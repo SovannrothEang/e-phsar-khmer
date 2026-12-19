@@ -29,10 +29,7 @@ export function ApplyJobButtonPlaceholder({
       disabled
       aria-hidden
       tabIndex={-1}
-      className={cn(
-        "bg-muted h-10 px-5 rounded-sm animate-pulse",
-        className,
-      )}
+      className={cn("bg-muted h-10 px-5 rounded-sm animate-pulse", className)}
     >
       <span className="text-transparent">{t("button")}</span>
     </Button>

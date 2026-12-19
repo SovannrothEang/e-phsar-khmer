@@ -450,17 +450,16 @@ export function ChatWorkspace({
   const peer = withPeer.data?.otherUser ?? null;
   const conversationId = withPeer.data?.conversation?.id ?? null;
 
-  const passcodeDialog =
-    backup && (
-      <SetPasscodeDialog
-        open={
-          backup.state?.kind === "ready" &&
-          !backup.state.hasPasscode &&
-          hasAnyMessage
-        }
-        onSubmit={backup.savePasscode}
-      />
-    );
+  const passcodeDialog = backup && (
+    <SetPasscodeDialog
+      open={
+        backup.state?.kind === "ready" &&
+        !backup.state.hasPasscode &&
+        hasAnyMessage
+      }
+      onSubmit={backup.savePasscode}
+    />
+  );
 
   if (inboxSettled && items.length === 0 && !threadOpen) {
     return (

@@ -3,10 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import UserAvatar from "@/components/common/UserAvatar";
-import {
-  ConfirmedMark,
-  PremiumTag,
-} from "@/components/common/TrustMarks";
+import { ConfirmedMark, PremiumTag } from "@/components/common/TrustMarks";
 import { confirmationKind, presenceLabelKey } from "@/lib/trust";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
@@ -192,7 +189,8 @@ export default function ProfileSidebar({
           {(() => {
             const segments: ReactNode[] = [];
             const kind = confirmationKind(user);
-            if (kind) segments.push(<ConfirmedMark key="confirm" kind={kind} />);
+            if (kind)
+              segments.push(<ConfirmedMark key="confirm" kind={kind} />);
             const pKey = presenceLabelKey(user.presence);
             if (pKey) segments.push(<span key="presence">{t(pKey)}</span>);
             if (
@@ -211,9 +209,7 @@ export default function ProfileSidebar({
                 <div className="flex items-center gap-1.5 min-w-0 truncate type-meta text-muted-foreground">
                   {segments.map((seg, i) => (
                     <span key={i} className="inline-flex items-center gap-1.5">
-                      {i > 0 ? (
-                        <span aria-hidden> · </span>
-                      ) : null}
+                      {i > 0 ? <span aria-hidden> · </span> : null}
                       {seg}
                     </span>
                   ))}

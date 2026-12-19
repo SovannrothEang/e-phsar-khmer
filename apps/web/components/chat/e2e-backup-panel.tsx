@@ -31,8 +31,7 @@ export function E2eBackupPanel({ hasHistory }: { hasHistory: boolean }) {
 
   if (hasHistory && state?.kind === "locked") {
     const lockedOut = Boolean(
-      state.lockedUntil &&
-        new Date(state.lockedUntil).getTime() > nowMs,
+      state.lockedUntil && new Date(state.lockedUntil).getTime() > nowMs,
     );
     return (
       <div className="border-b border-border bg-muted/60 px-4 py-3 shrink-0">

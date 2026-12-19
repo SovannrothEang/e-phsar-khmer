@@ -50,9 +50,12 @@ export function CategorySelector({
   const tSearch = useTranslations("Search");
   const locale = useLocale();
   const isDesktop = useMediaQuery("(min-width: 768px)");
-  const { data: categories, isPending, isError, refetch } = usePostCategories(
-    locale,
-  );
+  const {
+    data: categories,
+    isPending,
+    isError,
+    refetch,
+  } = usePostCategories(locale);
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -70,7 +73,7 @@ export function CategorySelector({
 
   const selectedCategory =
     selectedSlug != null
-      ? allCategories.find((c) => c.slug === selectedSlug) ?? null
+      ? (allCategories.find((c) => c.slug === selectedSlug) ?? null)
       : null;
 
   const handleCategoryActivate = (cat: Category) => {
@@ -78,20 +81,14 @@ export function CategorySelector({
     setSelectedSlug(cat.slug);
   };
 
-  const handleCategoryKeyDown = (
-    e: React.KeyboardEvent,
-    cat: Category,
-  ) => {
+  const handleCategoryKeyDown = (e: React.KeyboardEvent, cat: Category) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       handleCategoryActivate(cat);
     }
   };
 
-  const handlePointerEnter = (
-    e: React.PointerEvent,
-    cat: Category,
-  ) => {
+  const handlePointerEnter = (e: React.PointerEvent, cat: Category) => {
     if (
       cat.subcategories.length > 0 &&
       e.pointerType === "mouse" &&
@@ -186,10 +183,7 @@ export function CategorySelector({
   const skeletonRows = (
     <ul className="space-y-0">
       {Array.from({ length: 8 }).map((_, i) => (
-        <li
-          key={i}
-          className="min-h-11 px-3 py-2 flex items-center gap-3"
-        >
+        <li key={i} className="min-h-11 px-3 py-2 flex items-center gap-3">
           <Skeleton className="size-8 rounded-sm shrink-0" />
           <Skeleton className="h-4 w-36" />
         </li>
@@ -236,9 +230,7 @@ export function CategorySelector({
         <li key={sub.slug}>
           <button
             type="button"
-            onClick={() =>
-              selectedCategory && onSelect(selectedCategory, sub)
-            }
+            onClick={() => selectedCategory && onSelect(selectedCategory, sub)}
             className="min-h-11 w-full px-3 py-2 flex items-center gap-3 text-left hover:bg-muted type-body text-foreground"
           >
             <div className="size-8 shrink-0 relative">
@@ -343,7 +335,9 @@ export function CategorySelector({
         {searchField}
         <div
           className={cn(
-            variant === "dialog" && mobileScreenA && "min-h-0 flex-1 overflow-y-auto",
+            variant === "dialog" &&
+              mobileScreenA &&
+              "min-h-0 flex-1 overflow-y-auto",
           )}
         >
           {categoryPaneContent}

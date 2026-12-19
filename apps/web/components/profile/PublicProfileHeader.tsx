@@ -7,10 +7,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/common/UserAvatar";
-import {
-  ConfirmedMark,
-  PremiumTag,
-} from "@/components/common/TrustMarks";
+import { ConfirmedMark, PremiumTag } from "@/components/common/TrustMarks";
 import { confirmationKind, presenceLabelKey } from "@/lib/trust";
 import type { User } from "@/lib/user";
 import {

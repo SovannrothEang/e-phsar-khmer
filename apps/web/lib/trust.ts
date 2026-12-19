@@ -13,7 +13,12 @@ export function confirmationKind(user: {
 
 export function presenceLabelKey(
   presence: PublicPresence | null | undefined,
-): "activeNow" | "activeToday" | "activeThisWeek" | "activeOverAWeekAgo" | null {
+):
+  | "activeNow"
+  | "activeToday"
+  | "activeThisWeek"
+  | "activeOverAWeekAgo"
+  | null {
   if (presence === "now") return "activeNow";
   if (presence === "today") return "activeToday";
   if (presence === "week") return "activeThisWeek";
