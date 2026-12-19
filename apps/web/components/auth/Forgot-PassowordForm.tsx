@@ -238,8 +238,8 @@ export function ForgotPasswordForm() {
                 className={`w-full h-10 bg-transparent dark:bg-input/30 border rounded ${
                   isTooShort || isInvalidFormat
                     ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                    : "border-input focus:border-blue-500 focus:ring-blue-500"
-                } focus:outline-none focus:ring-1 transition-colors type-body-sm`}
+                    : ""
+                } transition-colors type-body-sm`}
               />
               {isTooShort && (
                 <FieldDescription className="pt-1 text-red-500 type-body-sm">
@@ -355,7 +355,7 @@ export function ForgotPasswordForm() {
                 autoFocus
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-10 bg-transparent dark:bg-input/30 border border-input rounded focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500 transition-colors type-body-sm"
+                className="w-full h-10 bg-transparent dark:bg-input/30 rounded transition-colors type-body-sm"
               />
             </Field>
 
@@ -368,7 +368,7 @@ export function ForgotPasswordForm() {
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full h-10 bg-transparent dark:bg-input/30 border border-input rounded focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500 transition-colors type-body-sm"
+                className="w-full h-10 bg-transparent dark:bg-input/30 rounded transition-colors type-body-sm"
               />
             </Field>
 

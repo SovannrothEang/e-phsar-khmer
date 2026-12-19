@@ -68,7 +68,7 @@ export default function ChangePassword({ me }: { me?: SettingsUser | null }) {
         <div className="flex gap-5 ">
           <SettingSidebar me={me} />
           <main className="min-w-0 flex-1">
-            <div className="bg-card border border-border rounded-sm ">
+            <div className="bg-card border border-border rounded-sm px-4">
               <h1 className="type-page-title text-foreground mb-4 mt-12 text-center">
                 {t("title")}
               </h1>
@@ -165,7 +165,7 @@ export default function ChangePassword({ me }: { me?: SettingsUser | null }) {
                       setTouchedConfirm(true);
                     }}
                     autoComplete="new-password"
-                    className={`h-full w-auto rounded-lg border-muted-foreground/30 transition-all ${
+                    className={`w-full rounded-md transition-all h-10 ${
                       isConfirmInvalid
                         ? "border-destructive ring-1 ring-destructive/20"
                         : ""
@@ -195,7 +195,7 @@ export default function ChangePassword({ me }: { me?: SettingsUser | null }) {
                   type="button"
                   onClick={() => void submit()}
                   disabled={!canSubmit}
-                  className="w-full bg-orange-500  py-4 hover:bg-orange-600 text-white rounded-sm cursor-pointer"
+                  className="w-full bg-cta py-4 hover:bg-cta/80 text-white rounded-sm cursor-pointer"
                 >
                   {saving ? t("saving") : t("submit")}
                 </Button>
