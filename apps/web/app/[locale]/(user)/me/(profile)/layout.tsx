@@ -34,6 +34,8 @@ function toProfileUser(
     follower: counts?.followers ?? 0,
     joinDate,
     verifiedAccount: me.verifiedAccount ?? false,
+    phoneVerified: me.phoneVerified,
+    emailVerified: me.emailVerified,
   };
 }
 

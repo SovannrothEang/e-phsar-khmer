@@ -276,7 +276,12 @@
     "fuzzyNotice": "No exact matches for “{q}” — showing similar ads."
   },
   "Common": {
-    "verifiedAccount": "Verified Account",
+    "premiumAccount": "Premium",
+    "paidPlanAria": "Paid plan",
+    "phoneConfirmed": "Phone confirmed",
+    "emailConfirmed": "Email confirmed",
+    "contactConfirmed": "Contact confirmed",
+    "notConfirmed": "Not yet confirmed",
     "breadcrumb": "Breadcrumb",
     "inCambodia": "{name} in Cambodia",
     "showMore": "Show More",
@@ -481,6 +486,11 @@
     "ownAdNote": "This is your own ads - buyers will see 'Chat' here",
     "expiredNotice": "This ad has expired and is no longer available in the marketplace.",
     "expiredContact": "Contact is unavailable because this ad has expired.",
+    "activeNow": "Active now",
+    "activeToday": "Active today",
+    "activeThisWeek": "Active this week",
+    "activeOverAWeekAgo": "Active over a week ago",
+    "activeAdsCount": "{count, plural, one {# ad} other {# ads}}",
     "viewFullSpecs": "View full specs",
     "safetyTips": {
       "title": "Safety Tips for Buyers",
@@ -860,9 +870,7 @@
     },
     "about": {
       "title": "About",
-      "overview": "Overview",
-      "verified": "Verified",
-      "notVerified": "Not Verified"
+      "overview": "Overview"
     },
     "reactions": {
       "liked": "Liked",
@@ -1242,7 +1250,6 @@
     "following": "Following",
     "followers": "Followers",
     "joined": "Joined {date}",
-    "verified": "Verified",
     "coverAlt": "Cover",
     "avatarAlt": "Profile",
     "search": "Search...",

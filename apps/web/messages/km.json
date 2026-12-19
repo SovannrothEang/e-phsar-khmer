@@ -276,7 +276,12 @@
     "fuzzyNotice": "រកមិនឃើញលទ្ធផលដែលត្រូវនឹង “{q}” ពិតប្រាកដទេ — កំពុងបង្ហាញការផ្សាយស្រដៀងគ្នា។"
   },
   "Common": {
-    "verifiedAccount": "គណនីបានផ្ទៀងផ្ទាត់",
+    "premiumAccount": "ព្រីមៀម",
+    "paidPlanAria": "គម្រោងបង់ប្រាក់",
+    "phoneConfirmed": "បានបញ្ជាក់លេខទូរស័ព្ទ",
+    "emailConfirmed": "បានបញ្ជាក់អ៊ីមែល",
+    "contactConfirmed": "បានបញ្ជាក់ទំនាក់ទំនង",
+    "notConfirmed": "មិនទាន់បានបញ្ជាក់",
     "breadcrumb": "ផ្លូវរុករក",
     "inCambodia": "{name} នៅក្នុងប្រទេសកម្ពុជា",
     "showMore": "បង្ហាញបន្ថែម",
@@ -481,6 +486,11 @@
     "ownAdNote": "នេះជាការផ្សាយរបស់អ្នក — អ្នកទិញនឹងឃើញ 'ជជែក' នៅទីនេះ",
     "expiredNotice": "ការផ្សាយនេះបានផុតកំណត់ ហើយមិនមាននៅលើទីផ្សារទៀតទេ។",
     "expiredContact": "មិនអាចទាក់ទងបានទេ ព្រោះការផ្សាយនេះបានផុតកំណត់។",
+    "activeNow": "កំពុងសកម្ម",
+    "activeToday": "សកម្មថ្ងៃនេះ",
+    "activeThisWeek": "សកម្មសប្តាហ៍នេះ",
+    "activeOverAWeekAgo": "សកម្មលើសមួយសប្តាហ៍មុន",
+    "activeAdsCount": "{count, plural, other {# ផ្សាយ}}",
     "viewFullSpecs": "មើលលក្ខណៈបច្ចេកទេសពេញលេញ",
     "safetyTips": {
       "title": "គន្លឹះសុវត្ថិភាពសម្រាប់អ្នកទិញ",

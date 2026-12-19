@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import UserAvatar from "@/components/common/UserAvatar";
-import { VerifiedAccountBadge } from "@/components/common/VerifiedAccountBadge";
+import {
+  ConfirmedMark,
+  PremiumTag,
+} from "@/components/common/TrustMarks";
+import { confirmationKind, presenceLabelKey } from "@/lib/trust";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { type User } from "@/lib/user";
@@ -123,7 +127,7 @@ export default function ProfileSidebar({
       <div className="text-white min-w-0">
         <h2 className="type-card-heading flex min-w-0 items-center gap-1.5">
           <span className="truncate">{user?.name}</span>
-          {user?.verifiedAccount && <VerifiedAccountBadge />}
+          {user?.verifiedAccount && <PremiumTag surface="brand" />}
         </h2>
         {/* No handle, no row — the same rule the company, phone and email
             rows below already follow. */}
@@ -181,6 +185,39 @@ export default function ProfileSidebar({
 
         {/* Contact Info Section */}
         <div className="p-4 space-y-4 type-body-sm">
+          {(() => {
+            const segments: ReactNode[] = [];
+            const kind = confirmationKind(user);
+            if (kind) segments.push(<ConfirmedMark key="confirm" kind={kind} />);
+            const pKey = presenceLabelKey(user.presence);
+            if (pKey) segments.push(<span key="presence">{t(pKey)}</span>);
+            if (
+              typeof user.activeListingCount === "number" &&
+              user.activeListingCount > 0
+            ) {
+              segments.push(
+                <span key="ads">
+                  {t("activeAdsCount", { count: user.activeListingCount })}
+                </span>,
+              );
+            }
+            if (segments.length === 0) return null;
+            return (
+              <>
+                <div className="flex items-center gap-1.5 min-w-0 truncate type-meta text-muted-foreground">
+                  {segments.map((seg, i) => (
+                    <span key={i} className="inline-flex items-center gap-1.5">
+                      {i > 0 ? (
+                        <span aria-hidden> · </span>
+                      ) : null}
+                      {seg}
+                    </span>
+                  ))}
+                </div>
+                <div className="border-t border-muted-foreground/30" />
+              </>
+            );
+          })()}
           {/* The jobs form's Company leads this list. Every row follows the
               same design — a muted icon square plus its text — and the first
               row is normally the username, so a job listing swaps in the

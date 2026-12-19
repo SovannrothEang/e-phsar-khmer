@@ -16,6 +16,8 @@ export interface SessionUser {
   createdAt: string;
   /** Paid-plan badge, derived by the backend from active subscriptions. */
   verifiedAccount?: boolean;
+  phoneVerified: boolean;
+  emailVerified: boolean;
 }
 
 /** The signed-in user's own profile, as `GET /users/me` returns it. */
@@ -73,6 +75,8 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       coverPhotoUrl: data.coverPhotoUrl,
       createdAt: data.createdAt,
       verifiedAccount: data.verifiedAccount,
+      phoneVerified: Boolean(data.phoneVerifiedAt),
+      emailVerified: Boolean(data.emailVerifiedAt),
     };
   } catch {
     return null;
