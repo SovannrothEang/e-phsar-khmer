@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -784,6 +784,7 @@ export default function ModelsPage() {
           rowKey={(model) => model.modelId}
           isLoading={isLoading}
           emptyTitle="No model found"
+          emptyIcon={Tag}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

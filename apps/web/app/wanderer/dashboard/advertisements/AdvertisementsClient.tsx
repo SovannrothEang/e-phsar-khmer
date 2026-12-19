@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { Pencil, Plus, ShieldAlert, Trash2, Megaphone } from "lucide-react";
 import DbImage, { NoImageCell } from "@/components/common/DbImage";
 import { ImageUpload } from "@/components/dashboard/image-upload";
 import { Button } from "@/components/ui/button";
@@ -342,6 +342,7 @@ export default function AdvertisementsClient() {
           pageSize={20}
           resetKey={searchQuery}
           emptyTitle="No banners yet"
+          emptyIcon={Megaphone}
           emptyHint="Storefront slots stay empty until one is added."
         />
       </AdminPage>

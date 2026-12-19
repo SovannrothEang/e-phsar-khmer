@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { SelectItem } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Eye, Pencil, Trash2, XIcon } from "lucide-react";
+import { Plus, Eye, Pencil, Trash2, XIcon, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getTeamUsers, type AdminUsersResult } from "@/actions/admin-users";
@@ -827,6 +827,7 @@ export default function TeamPage({
           pageSize={20}
           resetKey={`${searchQuery}:${tab}`}
           emptyTitle="Not found"
+          emptyIcon={Users}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Smartphone } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -1172,6 +1172,7 @@ export function ProductSpecsPage({
           pageSize={20}
           resetKey={searchQuery}
           emptyTitle={`No ${label.toLowerCase()} specification yet`}
+          emptyIcon={Smartphone}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Package } from "lucide-react";
 import { AdminPage } from "@/components/dashboard/admin-page";
 import {
   AdminFilter,
@@ -304,6 +304,7 @@ export default function TiersPage() {
         rowKey={(row) => row.id}
         isLoading={categories.isLoading || packages.isLoading}
         emptyTitle={packages.isError ? "Couldn't load tiers" : "No tiers yet"}
+        emptyIcon={Package}
         emptyHint={
           packages.isError
             ? "Refresh the page to try again."

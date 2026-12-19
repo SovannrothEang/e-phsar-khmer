@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, FolderTree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -523,6 +523,7 @@ export default function SubCategoriesClient() {
           pageSize={20}
           resetKey={`${searchQuery}:${categoryFilter}`}
           emptyTitle="No sub category found"
+          emptyIcon={FolderTree}
           emptyHint={
             searchQuery ? `No results for "${searchQuery}"` : undefined
           }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Clock } from "lucide-react";
 import { AdminPage } from "@/components/dashboard/admin-page";
 import {
   AdminFilter,
@@ -370,6 +370,7 @@ export default function TermsPage() {
           categories.isLoading || packages.isLoading || terms.isLoading
         }
         emptyTitle={terms.isError ? "Couldn't load terms" : "No terms yet"}
+        emptyIcon={Clock}
         emptyHint={
           terms.isError
             ? "Refresh the page to try again."
