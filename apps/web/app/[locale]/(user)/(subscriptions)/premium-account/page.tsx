@@ -25,7 +25,7 @@ import {
 
 /** Group slugs are admin-defined, so the icon is matched by keyword. */
 const GROUP_ICONS: [RegExp, LucideIcon][] = [
-  [/auto|car|vehicle|motor/, Car],
+  [/\b(auto|cars?|vehicles?|motor)/, Car],
   [/property|real|house|land/, Building2],
   [/job|work|career/, Briefcase],
   [/phone|electronic|gadget/, Smartphone],

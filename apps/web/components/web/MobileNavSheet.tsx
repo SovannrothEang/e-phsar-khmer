@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Menu, Search } from "lucide-react";
 import { FaCamera } from "react-icons/fa";
 import { useLocale, useTranslations } from "next-intl";
@@ -31,14 +31,21 @@ export function MobileNavSheet({ user }: { user: User | null }) {
   const locale = useLocale();
   const tNav = useTranslations("Nav");
   const tSearch = useTranslations("Search");
+  const [open, setOpen] = useState(false);
   const isLoggedIn = !!user;
 
   return (
     <div className="flex items-center gap-1">
-      <Button asChild variant="ghost" size="icon-lg" className="h-11 w-11">
-        <Link href="/search" aria-label={tSearch("search")}>
-          <Search className="scale-110" />
-        </Link>
+      {/* The search field lives in the sheet; /search itself has no input. */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-lg"
+        className="h-11 w-11"
+        aria-label={tSearch("search")}
+        onClick={() => setOpen(true)}
+      >
+        <Search className="scale-110" />
       </Button>
       <Button
         asChild
@@ -47,11 +54,11 @@ export function MobileNavSheet({ user }: { user: User | null }) {
       >
         <Link href={isLoggedIn ? "/post" : "/login"}>
           <FaCamera />
-          {tNav("sell")}
+          <span className="sr-only sm:not-sr-only">{tNav("sell")}</span>
         </Link>
       </Button>
       {isLoggedIn ? <NotificationBell variant="drawer" /> : null}
-      <Sheet>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button
             variant="ghost"

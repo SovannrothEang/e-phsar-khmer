@@ -92,7 +92,7 @@ export function NavBar({ user }: { user: User | null }) {
               search/locale/theme/account — see MobileNavSheet. */}
           <div className="flex lg:hidden items-center justify-between w-full">
             <Link href={`/`} className="flex items-center gap-2">
-              <div className="text-3xl font-bold whitespace-nowrap tracking-tight">
+              <div className="text-2xl font-bold whitespace-nowrap tracking-tight sm:text-3xl">
                 <span className="text-foreground">Phsar</span>
                 <span className="text-brand">Khmer</span>
               </div>

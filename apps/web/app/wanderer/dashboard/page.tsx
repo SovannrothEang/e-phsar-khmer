@@ -13,6 +13,9 @@ export default async function AdminPage() {
 
   return (
     <main className="flex-1 overflow-auto p-6 min-w-0">
+      <h1 className="type-page-title mb-6 tracking-tight text-brand">
+        Dashboard
+      </h1>
       <DashboardStats initialData={stats} />
 
       <div className="mt-6">

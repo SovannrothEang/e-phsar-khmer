@@ -15,7 +15,7 @@ import type { SettingsUser } from "@/lib/auth/current-user";
  */
 export default function SettingSidebar({ me }: { me?: SettingsUser | null }) {
   return (
-    <div className="hidden min-h-screen w-full max-w-md shrink-0 bg-muted pb-10 md:block">
+    <div className="hidden min-h-screen w-72 shrink-0 bg-muted pb-10 md:block lg:w-80">
       <Link
         href={{ pathname: "/settings/edit-profile" }}
         className="flex items-center justify-between rounded-sm border border-transparent bg-card p-2 hover:border-border hover:bg-background/50"
