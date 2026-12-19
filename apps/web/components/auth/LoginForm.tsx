@@ -238,7 +238,7 @@ export function LoginForm({
               type="submit"
               disabled={socialPending !== null || signingIn}
               aria-busy={signingIn}
-              className="h-10 w-full rounded-sm bg-orange-500 hover:bg-orange-600 text-white cursor-pointer"
+              className="h-10 w-full rounded-sm bg-cta hover:bg-cta/80 text-white cursor-pointer"
             >
               {signingIn ? (
                 <>
@@ -279,7 +279,7 @@ export function LoginForm({
                 className="h-10 !w-full rounded-lg cursor-pointer"
               >
                 {socialPending === "google" ? (
-                  <Loader2Icon className="h-5 w-5 animate-spin text-[#00a0e9]" />
+                  <Loader2Icon className="h-5 w-5 animate-spin text-brand" />
                 ) : (
                   <FcGoogle className="h-5 w-5 scale-150" />
                 )}

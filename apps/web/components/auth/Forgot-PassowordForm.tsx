@@ -256,7 +256,7 @@ export function ForgotPasswordForm() {
             <Button
               type="submit"
               disabled={requesting}
-              className="mt-6 bg-orange-500 rounded-sm text-white h-10 w-full hover:bg-orange-600 cursor-pointer font-medium"
+              className="mt-6 bg-cta rounded-sm text-white h-10 w-full hover:bg-cta/80 cursor-pointer font-medium"
             >
               {requesting ? "Sending..." : "Submit"}
             </Button>
@@ -316,7 +316,7 @@ export function ForgotPasswordForm() {
             <Button
               type="submit"
               disabled={verifying}
-              className="mt-4 bg-orange-500 rounded-sm text-white h-10 w-full hover:bg-orange-600 cursor-pointer font-medium"
+              className="mt-4 bg-cta rounded-sm text-white h-10 w-full hover:bg-cta/80 cursor-pointer font-medium"
             >
               {verifying ? "Verifying..." : "Verify Code"}
             </Button>
@@ -375,7 +375,7 @@ export function ForgotPasswordForm() {
             <Button
               type="submit"
               disabled={saving}
-              className="bg-orange-500 rounded-sm text-white h-10 w-full hover:bg-orange-600 cursor-pointer font-medium"
+              className="bg-cta rounded-sm text-white h-10 w-full hover:bg-cta/80 cursor-pointer font-medium"
             >
               {saving ? "Saving..." : "Set New Password"}
             </Button>

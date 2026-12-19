@@ -43,7 +43,7 @@ export function MobileNavSheet({ user }: { user: User | null }) {
       <Button
         asChild
         variant="ghost"
-        className="h-9 gap-1.5 rounded bg-[#f68b1e] px-3 text-white hover:bg-[#f68b1e]/80 hover:text-white"
+        className="h-9 gap-1.5 rounded bg-cta px-3 text-white hover:bg-cta/80 hover:text-white"
       >
         <Link href={isLoggedIn ? "/post" : "/login"}>
           <FaCamera />
@@ -84,21 +84,21 @@ export function MobileNavSheet({ user }: { user: User | null }) {
               <Button
                 asChild
                 variant="ghost"
-                className="h-[42px] px-4 rounded text-base font-medium rounded text-[#00a0e9] bg-transparent border border-transparent transition-all duration-200 hover:bg-[#00a0e9]/80 hover:text-white"
+                className="h-[42px] px-4 rounded text-base font-medium rounded text-brand bg-transparent border border-transparent transition-all duration-200 hover:bg-brand/80 hover:text-white"
               >
                 <Link href="/login">Login</Link>
               </Button>
               <Button
                 asChild
                 variant="ghost"
-                className="h-[42px] px-4 rounded text-base font-medium text-[#00a0e9] bg-transparent border border-transparent transition-all duration-200 hover:bg-[#00a0e9]/80 hover:text-white"
+                className="h-[42px] px-4 rounded text-base font-medium text-brand bg-transparent border border-transparent transition-all duration-200 hover:bg-brand/80 hover:text-white"
               >
                 <Link href="/register">Register</Link>
               </Button>
               <Button
                 asChild
                 variant="ghost"
-                className="h-[42px] bg-[#f68b1e] text-white px-6 text-base font-medium rounded transition-colors hover:bg-[#f68b1e]/80 hover:text-white"
+                className="h-[42px] bg-cta text-white px-6 text-base font-medium rounded transition-colors hover:bg-cta/80 hover:text-white"
               >
                 <Link href={`/login`}>
                   <FaCamera className="scale-120" strokeWidth={2.5} />

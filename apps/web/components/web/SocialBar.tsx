@@ -101,10 +101,10 @@ export function SocialBar({
                   src={user.profilePhotoUrl}
                   name={displayName}
                   size={48}
-                  className="border border-[#00a0e9] text-base"
+                  className="border border-brand text-base"
                 />
                 <div className="flex flex-col">
-                  <span className="type-nav text-[#00a0e9]">{displayName}</span>
+                  <span className="type-nav text-brand">{displayName}</span>
                   <span className="type-meta text-muted-foreground">
                     {handle}
                   </span>
@@ -232,7 +232,7 @@ export function SocialBar({
       <Button
         asChild
         variant="ghost"
-        className="h-[42px] bg-[#f68b1e] text-white px-6 type-nav rounded transition-colors hover:bg-[#f68b1e]/80 hover:text-white"
+        className="h-[42px] bg-cta text-white px-6 type-nav rounded transition-colors hover:bg-cta/80 hover:text-white"
       >
         <Link href={`/post`}>
           <FaCamera className="scale-120" strokeWidth={2.5} />

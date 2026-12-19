@@ -196,7 +196,7 @@ export function RegisterForm() {
             type="submit"
             disabled={sending}
             aria-busy={sending}
-            className="h-10 w-full rounded-sm bg-orange-500 text-white hover:bg-orange-600 hover:text-white cursor-pointer"
+            className="h-10 w-full rounded-sm bg-cta text-white hover:bg-cta/80 hover:text-white cursor-pointer"
           >
             {sending ? (
               <>
