@@ -58,15 +58,15 @@ export function GridCardPost({ post }: { post: Post }) {
         href={`/${toSlug(post.title)}-adid-${post.postId}`}
         className="absolute inset-0 z-20"
       />
-      <div className="relative h-52 w-full bg-muted">
+      <div className="relative h-36 w-full bg-muted sm:h-52">
         {photo ? (
           <DbImage
             src={photo}
             alt={post.title}
             fill
             className="object-cover"
-            // The feed lays cards out 1 / 2 / 4 across; a phone is one column.
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            // The feed lays cards out 2 / 2 / 4 across; a phone is two columns.
+            sizes="(max-width: 1024px) 50vw, 25vw"
             fallback={emptyPhoto}
           />
         ) : (
@@ -152,7 +152,7 @@ export function GridCardPost({ post }: { post: Post }) {
             has no condition line (captain, 2026-10-06). */}
         <div className="mt-auto flex items-center justify-between">
           {/* LEFT: price */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 sm:gap-x-3">
             <span className="text-red-600 dark:text-red-400 type-price">
               {post.price === null
                 ? t("Common.negotiable")
@@ -171,7 +171,7 @@ export function GridCardPost({ post }: { post: Post }) {
               reactions.toggleLike(listingId);
             }}
             disabled={reactions.isPending(listingId)}
-            className="group/heart h-11 w-11 shrink-0 z-30 rounded-full bg-card hover:bg-gray-500 flex items-center justify-center cursor-pointer"
+            className="group/heart h-9 w-9 shrink-0 z-30 sm:h-11 sm:w-11 rounded-full bg-card hover:bg-gray-500 flex items-center justify-center cursor-pointer"
           >
             <HeartIcon
               className={`h-6 w-6 transition ${
