@@ -303,10 +303,10 @@ export default function EditProfile({
 
   return (
     <div className="min-h-screen bg-muted pb-30 pt-4">
-      <div className="max-w-6xl mx-auto  ">
+      <div className="max-w-6xl mx-auto px-4">
         <div className="flex gap-5 ">
           <SettingSidebar me={me} />
-          <main className="flex-1">
+          <main className="min-w-0 flex-1">
             <div className="bg-card border border-border rounded-sm">
               <h1 className="type-page-title text-foreground mb-4 mt-4 px-4">
                 {t("title")}
