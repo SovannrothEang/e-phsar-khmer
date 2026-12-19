@@ -2,17 +2,15 @@
 
 import type { ComponentType } from "react";
 import {
-  LayoutDashboard,
-  Users,
-  FileText,
-  ChevronRight,
-  CreditCard,
-  Folder,
-  FolderTreeIcon,
-  Layers,
-  Megaphone,
-} from "lucide-react";
-import {
+  IconLayoutDashboard,
+  IconUsers,
+  IconFileText,
+  IconChevronRight,
+  IconCreditCard,
+  IconFolder,
+  IconFolders,
+  IconStack2,
+  IconSpeakerphone,
   IconCalendarDollar,
   IconMessageChatbot,
   IconPackages,
@@ -38,6 +36,7 @@ import {
   IconDeviceWatch,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FAMILY_PAGES } from "@/lib/product-spec-families";
 import { BrandWordmark } from "@/components/web/BrandWordmark";
 import {
@@ -107,12 +106,12 @@ const SPEC_FAMILY_ICONS = {
 export const menuItems: MenuItem[] = [
   {
     title: "Dashboard",
-    icon: LayoutDashboard,
+    icon: IconLayoutDashboard,
     href: "/wanderer/dashboard",
   },
   {
     title: "Categories",
-    icon: Folder,
+    icon: IconFolder,
     href: "/wanderer/dashboard/categories",
     roles: ["admin"],
   },
@@ -124,14 +123,14 @@ export const menuItems: MenuItem[] = [
   },
   {
     title: "Subcategories",
-    icon: FolderTreeIcon,
+    icon: IconFolders,
     href: "/wanderer/dashboard/subcategories",
     roles: ["admin"],
   },
   // Group the attributes sub-items nested inside the main Attributes item!
   {
     title: "Attributes",
-    icon: Layers,
+    icon: IconStack2,
     href: "/wanderer/dashboard/attributes",
     roles: ["admin"],
     items: [
@@ -190,13 +189,13 @@ export const menuItems: MenuItem[] = [
   },
   {
     title: "Team",
-    icon: Users,
+    icon: IconUsers,
     href: "/wanderer/dashboard/team",
     roles: ["super_admin"],
   },
   {
     title: "Advertisements",
-    icon: Megaphone,
+    icon: IconSpeakerphone,
     href: "/wanderer/dashboard/advertisements",
     roles: ["super_admin"],
   },
@@ -208,7 +207,7 @@ export const menuItems: MenuItem[] = [
     items: [
       {
         title: "Users",
-        icon: Users,
+        icon: IconUsers,
         href: "/wanderer/dashboard/users",
       },
       {
@@ -246,7 +245,7 @@ const subscriptionSubItems = [
 const documentItems: DocumentItem[] = [
   {
     title: "Reports",
-    icon: FileText,
+    icon: IconFileText,
     href: "/wanderer/dashboard/report",
     items: [
       {
@@ -318,8 +317,100 @@ function CollapsedGroupItem({
   );
 }
 
+/** A link is active on its own route or any nested route, unless a sibling matches more specifically. */
+function isActiveHref(
+  pathname: string,
+  href: string,
+  siblings: readonly { href: string }[] = [],
+) {
+  const matches = (h: string) =>
+    pathname === h ||
+    (h !== "/wanderer/dashboard" && pathname.startsWith(`${h}/`));
+  return (
+    matches(href) &&
+    !siblings.some((s) => s.href.length > href.length && matches(s.href))
+  );
+}
+
+function NavItem({
+  item,
+  collapsed,
+  pathname,
+}: {
+  item: {
+    title: string;
+    icon: ComponentType<{ className?: string }>;
+    href: string;
+    items?: readonly SubMenuItem[];
+  };
+  collapsed: boolean;
+  pathname: string;
+}) {
+  const { items } = item;
+  if (!items) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          asChild
+          tooltip={item.title}
+          isActive={isActiveHref(pathname, item.href)}
+        >
+          <Link href={item.href}>
+            <item.icon className="size-4" />
+            <span>{item.title}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
+  if (collapsed) {
+    return (
+      <CollapsedGroupItem title={item.title} icon={item.icon} items={items} />
+    );
+  }
+  const groupActive = items.some((s) => isActiveHref(pathname, s.href, items));
+  return (
+    <Collapsible defaultOpen={groupActive} className="group/collapsible">
+      <SidebarMenuItem>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuButton tooltip={item.title} isActive={groupActive}>
+            <item.icon className="size-4" />
+            <span>{item.title}</span>
+            <IconChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+          </SidebarMenuButton>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenuSub>
+            {items.map((subItem) => (
+              <SidebarMenuSubItem key={subItem.title}>
+                <SidebarMenuSubButton
+                  asChild
+                  isActive={isActiveHref(pathname, subItem.href, items)}
+                >
+                  <Link href={subItem.href}>
+                    <subItem.icon className="size-4" />
+                    <span>{subItem.title}</span>
+                  </Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuItem>
+    </Collapsible>
+  );
+}
+
+const premiumItem = {
+  title: "Premium",
+  icon: IconCreditCard,
+  href: "/wanderer/dashboard/subscription",
+  items: subscriptionSubItems,
+};
+
 export function AppSidebar({ userRole }: { userRole: string }) {
   const role = userRole as StaffRole;
+  const pathname = usePathname();
   const { state, isMobile } = useSidebar();
   // The sidebar primitive hides SidebarMenuSub in the icon rail, so a group's
   // parent has to open its children in a dropdown there instead of an inline
@@ -333,181 +424,52 @@ export function AppSidebar({ userRole }: { userRole: string }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-4 group-data-[collapsible=icon]:p-[7px]">
-        <div className="flex items-center justify-between">
-          {/* LEFT SIDE */}
-
-          <Link
-            href="/"
-            className="flex items-center gap-2 w-full justify-start overflow-hidden group-data-[collapsible=icon]:justify-center"
-          >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-              <span className="text-sm font-bold">P</span>
-            </div>
-            <BrandWordmark className="text-2xl font-semibold truncate group-data-[collapsible=icon]:hidden" />
-          </Link>
-          <div className="group-data-[collapsible=icon]:hidden"></div>
-        </div>
+        <Link
+          href="/"
+          className="flex w-full items-center justify-start gap-2 overflow-hidden group-data-[collapsible=icon]:justify-center"
+        >
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
+            <span className="text-sm font-bold">P</span>
+          </div>
+          <BrandWordmark className="text-2xl font-semibold truncate group-data-[collapsible=icon]:hidden" />
+        </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Management</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {visibleMenuItems.map((item) => {
-                // If the item has sub-items (like Attributes), render a Collapsible group
-                if (item.items) {
-                  if (collapsed) {
-                    return (
-                      <CollapsedGroupItem
-                        key={item.title}
-                        title={item.title}
-                        icon={item.icon}
-                        items={item.items}
-                      />
-                    );
-                  }
-                  return (
-                    <Collapsible key={item.title} className="group/collapsible">
-                      <SidebarMenuItem>
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton tooltip={item.title}>
-                            <item.icon className="size-4" />
-                            <span>{item.title}</span>
-                            <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <SidebarMenuSub>
-                            {item.items.map((subItem) => (
-                              <SidebarMenuSubItem key={subItem.title}>
-                                <SidebarMenuSubButton asChild>
-                                  <Link href={subItem.href}>
-                                    <subItem.icon className="size-4" />
-                                    <span>{subItem.title}</span>
-                                  </Link>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                            ))}
-                          </SidebarMenuSub>
-                        </CollapsibleContent>
-                      </SidebarMenuItem>
-                    </Collapsible>
-                  );
-                }
-                // Otherwise, render a normal single link item (Dashboard, Categories, etc.)
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild tooltip={item.title}>
-                      <Link href={item.href}>
-                        <item.icon className="size-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+              {visibleMenuItems.map((item) => (
+                <NavItem
+                  key={item.title}
+                  item={item}
+                  collapsed={collapsed}
+                  pathname={pathname}
+                />
+              ))}
+              {role === "admin" && (
+                <NavItem
+                  item={premiumItem}
+                  collapsed={collapsed}
+                  pathname={pathname}
+                />
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
-          {role === "admin" &&
-            (collapsed ? (
-              <SidebarMenu>
-                <CollapsedGroupItem
-                  title="Premium"
-                  icon={CreditCard}
-                  items={subscriptionSubItems}
-                />
-              </SidebarMenu>
-            ) : (
-              <Collapsible className="group/collapsible">
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton tooltip="Premium">
-                      <CreditCard className="size-4" />
-                      <span>Premium</span>
-                      <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {subscriptionSubItems.map((subItem) => (
-                        <SidebarMenuSubItem key={subItem.title}>
-                          <SidebarMenuSubButton asChild>
-                            <Link href={subItem.href}>
-                              <subItem.icon className="size-4" />
-                              <span>{subItem.title}</span>
-                            </Link>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-            ))}
         </SidebarGroup>
         <SidebarGroup>
           <SidebarGroupLabel>Moderation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {documentItems.map((item) => {
-                // If the item has sub-items (like Attributes), render a Collapsible group
-                if (item.items) {
-                  if (collapsed) {
-                    return (
-                      <CollapsedGroupItem
-                        key={item.title}
-                        title={item.title}
-                        icon={item.icon}
-                        items={item.items}
-                      />
-                    );
-                  }
-                  return (
-                    <Collapsible key={item.title} className="group/collapsible">
-                      <SidebarMenuItem>
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton tooltip={item.title}>
-                            <item.icon className="size-4" />
-                            <span>{item.title}</span>
-                            <ChevronRight className="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <SidebarMenuSub>
-                            {item.items.map((subItem) => (
-                              <SidebarMenuSubItem key={subItem.title}>
-                                <SidebarMenuSubButton asChild>
-                                  <Link href={subItem.href}>
-                                    <subItem.icon className="size-4" />
-                                    <span>{subItem.title}</span>
-                                  </Link>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                            ))}
-                          </SidebarMenuSub>
-                        </CollapsibleContent>
-                      </SidebarMenuItem>
-                    </Collapsible>
-                  );
-                }
-                // Otherwise, render a normal single link item (Dashboard, Categories, etc.)
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild tooltip={item.title}>
-                      <Link href={item.href}>
-                        <item.icon className="size-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+              {documentItems.map((item) => (
+                <NavItem
+                  key={item.title}
+                  item={item}
+                  collapsed={collapsed}
+                  pathname={pathname}
+                />
+              ))}
             </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu></SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
